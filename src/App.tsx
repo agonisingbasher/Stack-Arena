@@ -136,6 +136,21 @@ export default function App() {
         ))}
     </ol>
   );
+  const portfolio = (
+    <a
+      href={"https://agonisingbasher.github.io/personal-website/?lang=" + lang}
+    >
+      ←{" "}
+      {
+        {
+          "pt-BR": "Portfólio",
+          en: "Portfolio",
+          es: "Portafolio",
+          fr: "Portfolio",
+        }[lang]
+      }
+    </a>
+  );
   return (
     <div className="shell">
       <header>
@@ -232,6 +247,20 @@ export default function App() {
             </h2>
             <p>{info.fallback}</p>
             <button onClick={() => show("home")}>← {t[8]}</button>
+            <div className="actions">
+              <a href="https://github.com/agonisingbasher/Stack-Arena/blob/main/docs/arquitetura.md">
+                {
+                  {
+                    "pt-BR": "Arquitetura",
+                    en: "Architecture",
+                    es: "Arquitectura",
+                    fr: "Architecture",
+                  }[lang]
+                }{" "}
+                · GitHub
+              </a>
+              {portfolio}
+            </div>
           </section>
         )}
         {page === "game" && q && (
@@ -311,7 +340,7 @@ export default function App() {
         )}
       </main>
       <footer>
-        Stack Arena <span>/</span> {u.title}
+        Stack Arena <span>/</span> {u.title} {page === "home" && portfolio}
       </footer>
     </div>
   );

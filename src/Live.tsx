@@ -12,6 +12,19 @@ const key =
 const db = /^sb_publishable_[\w-]+$/.test(key)
   ? createClient(url, key, { auth: { storage: window.sessionStorage } })
   : null;
+async function withDeadline<T>(request: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      request,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("offline")), 5000);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 type State = {
   stage?: number;
   next?: string;
@@ -123,7 +136,7 @@ export default function Live({
         const { data, error } = await db.auth.getSession();
         if (error) throw error;
         if (!data.session) {
-          const signed = await db.auth.signInAnonymously();
+          const signed = await withDeadline(db.auth.signInAnonymously());
           if (signed.error) throw signed.error;
         }
       }
@@ -136,7 +149,11 @@ export default function Live({
           rid: previous?.round ?? null,
           pick: pick ?? null,
         })
-        .abortSignal(AbortSignal.timeout(15000));
+        .abortSignal(
+          AbortSignal.timeout(
+            action === "create" || action === "join" ? 5000 : 15000,
+          ),
+        );
       if (ticket !== serial.current) return;
       if (error || !data || data.version !== 4) {
         const reason: Record<string, number> = {

@@ -81,9 +81,9 @@ const bank: Entry[] = [
     1,
   ],
   [
-    "Qual código HTTP indica excesso de requisições?",
-    "Which HTTP status means Too Many Requests?",
-    ["301", "403", "204", "429"],
+    "Qual comando Git usa busca binária para localizar uma regressão?",
+    "Which Git command uses binary search to locate a regression?",
+    ["git fetch", "git add", "git stash", "git bisect"],
     3,
   ],
   [

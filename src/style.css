@@ -471,3 +471,26 @@ li.mine {
   outline-offset: 6px;
   border-radius: 3px;
 }
+footer a,
+.guide a {
+  color: var(--cyan);
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+footer a {
+  margin-left: auto;
+}
+.guide .actions {
+  margin-top: 12px;
+}
+a:focus-visible {
+  outline: 3px solid #ffd78a;
+  outline-offset: 3px;
+}
+@media (max-width: 580px) {
+  footer a {
+    margin-left: 0;
+  }
+}

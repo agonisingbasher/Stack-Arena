@@ -1,0 +1,61 @@
+name: Pages
+on:
+  push:
+    branches: [main, codex/q7-stack-arena]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    timeout-minutes: 8
+    env:
+      VITE_SUPABASE_URL: https://zyifekjjkmunsbltsylq.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_vVQssnDwB3N8zlCS1IiLdA_mnvvxCUF
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Build and check public configuration
+        run: |
+          set -eu
+          test -n "$VITE_SUPABASE_URL"
+          [[ "$VITE_SUPABASE_PUBLISHABLE_KEY" =~ ^sb_publishable_[a-zA-Z0-9_-]+$ ]]
+          npm run build
+          grep -Fq '/Stack-Arena/assets/' dist/index.html
+          grep -Fq "$VITE_SUPABASE_URL" dist/assets/Live-*.js
+          grep -Fq "$VITE_SUPABASE_PUBLISHABLE_KEY" dist/assets/Live-*.js
+      - name: Confirm GitHub Pages source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mode=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)
+          echo "Pages source = $mode"
+          test "$mode" = workflow
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: dist
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: preflight
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency: pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

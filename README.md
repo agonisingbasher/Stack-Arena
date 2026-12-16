@@ -1,5 +1,7 @@
 # Stack Arena
 
+[Jogar](https://agonisingbasher.github.io/Stack-Arena/?lang=pt-BR) · [Portfólio](https://agonisingbasher.github.io/personal-website/?lang=pt-BR) · [Arquitetura](docs/arquitetura.md)
+
 Quiz de tecnologia de Felipe Alexandre em React, TypeScript e Vite. Jogue cinco rodadas de cinco segundos no navegador ou dispute uma sala de duas a seis pessoas. Acesse **Como funciona** na tela inicial para entender de onde vêm as perguntas e os pontos.
 
 ## Jogar
@@ -18,7 +20,7 @@ npm ci
 npm run dev
 ```
 
-Abra [a aplicação local](http://localhost:5173/Stack-Arena/?lang=pt-BR) ajustando a porta indicada pelo Vite. Para conferir a versão otimizada, execute `npm run build` e depois `npm run preview`. O diretório `dist/` usa a base `/Stack-Arena/` prevista para GitHub Pages. Este branch não faz deploy.
+Abra [a aplicação local](http://localhost:5173/Stack-Arena/?lang=pt-BR) ajustando a porta indicada pelo Vite. Para conferir a versão otimizada, execute `npm run build` e depois `npm run preview`. O diretório `dist/` usa a base `/Stack-Arena/` prevista para GitHub Pages. O [workflow do Pages](.github/workflows/pages.yml) confere a configuração pública e a fonte GitHub Actions. Apenas a main pode publicar.
 
 O solo funciona sem configuração. Por padrão, criar ou entrar numa sala usa o Supabase hospedado da demonstração e inicia uma sessão anônima. Para um ambiente próprio, configure **ambas** as variáveis descritas no [guia do banco](server/README.md). Use `VITE_SUPABASE_PUBLISHABLE_KEY=` vazio em `.env.local` para testar a indisponibilidade sem acessar a sala real. Reinicie o Vite após mudar o ambiente.
 
