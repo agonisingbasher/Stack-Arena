@@ -1,0 +1,197 @@
+// @vitest-environment jsdom
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  cleanup,
+} from "@testing-library/react";
+import { it, expect, vi, afterEach } from "vitest";
+const mock = vi.hoisted(() => ({
+  rpc: vi.fn(),
+  signInAnonymously: vi.fn(async () => ({ error: null })),
+  removeChannel: vi.fn(),
+  on: vi.fn(),
+}));
+vi.mock("@supabase/supabase-js", () => ({
+  createClient: () => ({
+    auth: {
+      getSession: async () => ({ data: { session: null } }),
+      signInAnonymously: mock.signInAnonymously,
+    },
+    rpc: (...args: unknown[]) =>
+      (args[1] as { action: string }).action === "leave"
+        ? mock.rpc(...args)
+        : { abortSignal: () => mock.rpc(...args) },
+    channel: () => ({ on: mock.on.mockReturnValue({ subscribe: () => ({}) }) }),
+    removeChannel: mock.removeChannel,
+  }),
+}));
+afterEach(() => {
+  cleanup();
+  vi.resetModules();
+  vi.unstubAllEnvs();
+  vi.clearAllMocks();
+  vi.useRealTimers();
+});
+it("no key: no request and solo remains accessible", async () => {
+  vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "");
+  const { default: Live } = await import("../src/Live");
+  const exit = vi.fn();
+  render(<Live lang="en" exit={exit} />);
+  expect(screen.getByRole("alert")).toBeTruthy();
+  fireEvent.click(screen.getByText("Leave"));
+  expect(exit).toHaveBeenCalled();
+  expect(mock.rpc).not.toHaveBeenCalled();
+});
+it("guest: join, answer, close without host, remove subscription", async () => {
+  vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_mock");
+  const { default: Live } = await import("../src/Live");
+  vi.useFakeTimers();
+  const code = "ABCDE12345";
+  const state = {
+    version: 4,
+    expires: new Date(Date.now() + 1800000).toISOString(),
+    code,
+    host: false,
+    players: [
+      { seat: 1, mine: false },
+      { seat: 2, mine: true },
+    ],
+    now: new Date().toISOString(),
+  };
+  const round = {
+    ...state,
+    round: "r",
+    stage: 5,
+    opens: state.now,
+    deadline: new Date(Date.now() + 5000).toISOString(),
+    en: "Test",
+    options: ["A", "B", "C", "D"],
+  };
+  mock.rpc.mockImplementation(async (_, body) => ({
+    data:
+      body.action === "join"
+        ? state
+        : body.action === "close"
+          ? { ...round, correct: 1, closed: "done" }
+          : {
+              ...round,
+              now: new Date().toISOString(),
+              answered: body.action === "answer",
+            },
+  }));
+  const ui = render(<Live lang="es" exit={() => {}} />);
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: code } });
+  await act(async () => {
+    fireEvent.click(screen.getByText("Entrar"));
+  });
+  expect(mock.signInAnonymously).toHaveBeenCalledOnce();
+  expect(screen.queryByText("Iniciar")).toBeNull();
+  await act(async () => {
+    mock.on.mock.calls[0][2]();
+  });
+  expect(screen.getByText("Pregunta en inglés")).toBeTruthy();
+  await act(async () => {
+    fireEvent.click(screen.getByText("B"));
+  });
+  expect(mock.rpc).toHaveBeenCalledWith("arena_play", {
+    action: "answer",
+    pin: code,
+    rid: "r",
+    pick: 1,
+  });
+  expect(screen.queryByText(/✓/)).toBeNull();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(5100);
+  });
+  expect(screen.getByText(/✓ B/)).toBeTruthy();
+  ui.unmount();
+  expect(mock.removeChannel).toHaveBeenCalled();
+});
+
+it("handles a failed request and offers a direct solo action", async () => {
+  vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_mock");
+  mock.rpc.mockRejectedValueOnce(new Error("offline"));
+  const { default: Live } = await import("../src/Live");
+  const solo = vi.fn();
+  render(<Live lang="pt-BR" exit={() => {}} solo={solo} />);
+  fireEvent.click(screen.getByText("Criar sala"));
+  await screen.findByRole("alert");
+  fireEvent.click(screen.getByText("Jogar solo →"));
+  expect(solo).toHaveBeenCalledOnce();
+});
+it("shows an expired invitation and permits exit", async () => {
+  vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_mock");
+  history.replaceState(null, "", "/Stack-Arena/?room=ABCDE12345&lang=fr");
+  mock.rpc.mockResolvedValueOnce({ error: { message: "room expired" } });
+  const { default: Live } = await import("../src/Live");
+  render(<Live lang="fr" exit={() => {}} />);
+  expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe(
+    "ABCDE12345",
+  );
+  fireEvent.click(screen.getByText("Rejoindre"));
+  expect((await screen.findByRole("alert")).textContent).toContain(
+    "Salle expirée",
+  );
+  history.replaceState(null, "", "/");
+});
+it("leaves a lobby cleanly even if the network disappears", async () => {
+  const { default: Live } = await import("../src/Live");
+  const code = "ABCDE12345";
+  mock.rpc.mockResolvedValueOnce({
+    data: {
+      version: 4,
+      code,
+      host: true,
+      players: [{ seat: 1, mine: true, online: true }],
+      expires: new Date(Date.now() + 1800000).toISOString(),
+      now: new Date().toISOString(),
+    },
+  });
+  const view = render(<Live lang="en" exit={() => {}} />);
+  fireEvent.click(screen.getByText("Create room"));
+  await screen.findByText(code);
+  mock.rpc.mockRejectedValueOnce(new Error("offline"));
+  view.unmount();
+  expect(mock.rpc).toHaveBeenLastCalledWith("arena_play", {
+    action: "leave",
+    pin: code,
+  });
+});
+
+it("offers solo after four seconds while a slow room can still open", async () => {
+  vi.useFakeTimers();
+  const { default: Live } = await import("../src/Live");
+  let finish!: (state: unknown) => void;
+  mock.rpc.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const view = render(<Live lang="pt-BR" exit={() => {}} />);
+  await act(async () => {
+    fireEvent.click(screen.getByText("Criar sala"));
+    await vi.advanceTimersByTimeAsync(4000);
+  });
+  expect(screen.getByRole("alert").textContent).toContain(
+    "aguardar ou jogar solo",
+  );
+  await act(async () => {
+    finish({
+      data: {
+        version: 4,
+        code: "ABCDE12345",
+        host: true,
+        players: [{ seat: 1, mine: true, online: true }],
+        expires: new Date(Date.now() + 1800000).toISOString(),
+        now: new Date().toISOString(),
+      },
+    });
+  });
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.getByText("ABCDE12345")).toBeTruthy();
+  mock.rpc.mockResolvedValueOnce({ data: {} });
+  view.unmount();
+});
