@@ -2,7 +2,9 @@ import { useEffect, useState, useRef } from "react";
 import { createClient } from "@supabase/supabase-js";
 import type { Locale, Options } from "../shared/contracts";
 const url = "https://zyifekjjkmunsbltsylq.supabase.co";
-const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
+const key =
+  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ??
+  "sb_publishable_vVQssnDwB3N8zlCS1IiLdA_mnvvxCUF";
 const db = /^sb_publishable_[\w-]+$/.test(key)
   ? createClient(url, key, { auth: { storage: window.sessionStorage } })
   : null;
@@ -87,6 +89,8 @@ export default function Live({
   const [pin, setPin] = useState("");
   const [s, set] = useState<State>();
   const [error, fail] = useState(false);
+  const [channelState, report] = useState("CONNECTING");
+  const [events, count] = useState(0);
   const [busy, pending] = useState(false);
   const [now, tick] = useState(0);
   const gate = useRef<Action | null>(null);
@@ -118,7 +122,7 @@ export default function Live({
           rid: previous?.round ?? null,
           pick: pick ?? null,
         })
-        .abortSignal(AbortSignal.timeout(8000));
+        .abortSignal(AbortSignal.timeout(15000));
       if (ticket !== serial.current) return;
       if (error || !data) throw error;
       offset.current = Date.parse(data.now) - performance.now();
@@ -145,6 +149,7 @@ export default function Live({
         r.deadline && clock >= Date.parse(r.deadline) ? "close" : "read",
       );
     };
+    let live = true;
     const channel = client
       .channel("arena-" + code)
       .on(
@@ -155,9 +160,14 @@ export default function Live({
           table: "rooms",
           filter: "code=eq." + code,
         },
-        sync,
+        () => {
+          count((v) => v + 1);
+          sync();
+        },
       )
-      .subscribe();
+      .subscribe((status) => {
+        if (live) report(status);
+      });
     // Realtime only wakes the client. Read authoritative state on timer boundaries
     // and periodically in case of a missed event.
     const poll = setInterval(sync, s?.round ? 1000 : 2000);
@@ -177,6 +187,7 @@ export default function Live({
         : undefined,
     );
     return () => {
+      live = false;
       timers.forEach(clearTimeout);
       clearInterval(clock);
       clearInterval(poll);
@@ -224,6 +235,9 @@ export default function Live({
       {s && (
         <>
           <h2>{s.closed ? t[7] : s.code}</h2>
+          <small data-channel={channelState} data-events={events}>
+            Realtime · {channelState === "SUBSCRIBED" ? "●" : "○"} {events}
+          </small>
           <ol>
             {s.players.map((p) => (
               <li key={p.seat} className="row">
