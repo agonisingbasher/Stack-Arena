@@ -1,3 +1,5 @@
+import { lazy, Suspense } from "react";
+const Live = lazy(() => import("./Live"));
 import { useState, useEffect, useRef } from "react";
 import { labels, locale } from "./i18n";
 import type { Locale } from "../shared/contracts";
@@ -44,7 +46,9 @@ function ArenaArt() {
 }
 export default function App() {
   const [lang, setLang] = useState(locale);
-  const [page, show] = useState<"home" | "rules" | "game" | "end">("home");
+  const [page, show] = useState<"live" | "home" | "rules" | "game" | "end">(
+    "home",
+  );
   const [ids, setIds] = useState<number[]>([]);
   const [round, setRound] = useState(0);
   const [remaining, tick] = useState(duration);
@@ -142,6 +146,11 @@ export default function App() {
         </nav>
       </header>
       <main>
+        {page === "live" && (
+          <Suspense fallback={<p>…</p>}>
+            <Live lang={lang} exit={() => show("home")} />
+          </Suspense>
+        )}
         {page === "home" && (
           <section className="intro">
             <div>
@@ -154,6 +163,7 @@ export default function App() {
                 <button className="primary" onClick={play}>
                   {t[3]} →
                 </button>
+                <button onClick={() => show("live")}>{t[6]}</button>
                 <button onClick={() => show("rules")}>{t[5]}</button>
               </div>
             </div>
@@ -238,9 +248,7 @@ export default function App() {
           </section>
         )}
       </main>
-      <footer>
-        Stack Arena <span>{t[6]}</span>
-      </footer>
+      <footer>Stack Arena · Q3</footer>
     </div>
   );
 }

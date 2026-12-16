@@ -213,3 +213,16 @@ li {
     gap: 2px;
   }
 }
+input {
+  background: #142330;
+  color: #eff6ff;
+  font: inherit;
+  padding: 10px;
+  border: 1px solid var(--ice);
+  border-radius: 8px;
+  max-width: 100%;
+  width: 13ch;
+}
+button:disabled:not(.right) {
+  opacity: 0.7;
+}

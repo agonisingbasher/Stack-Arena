@@ -6,9 +6,11 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:sql": "node server/check.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -17,6 +19,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "jsdom": "^31.3.0",
+    "pg": "^8.23.1",
     "prettier": "^3.10.3",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",

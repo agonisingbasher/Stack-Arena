@@ -1,0 +1,105 @@
+// @vitest-environment jsdom
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  cleanup,
+} from "@testing-library/react";
+import { it, expect, vi, afterEach } from "vitest";
+const mock = vi.hoisted(() => ({
+  rpc: vi.fn(),
+  signInAnonymously: vi.fn(async () => ({ error: null })),
+  removeChannel: vi.fn(),
+  on: vi.fn(),
+}));
+vi.mock("@supabase/supabase-js", () => ({
+  createClient: () => ({
+    auth: {
+      getSession: async () => ({ data: { session: null } }),
+      signInAnonymously: mock.signInAnonymously,
+    },
+    rpc: (...args: unknown[]) => ({ abortSignal: () => mock.rpc(...args) }),
+    channel: () => ({ on: mock.on.mockReturnValue({ subscribe: () => ({}) }) }),
+    removeChannel: mock.removeChannel,
+  }),
+}));
+afterEach(() => {
+  cleanup();
+  vi.resetModules();
+  vi.unstubAllEnvs();
+  vi.clearAllMocks();
+  vi.useRealTimers();
+});
+it("no key: no request and solo remains accessible", async () => {
+  vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "");
+  const { default: Live } = await import("../src/Live");
+  const exit = vi.fn();
+  render(<Live lang="en" exit={exit} />);
+  expect(screen.getByRole("alert")).toBeTruthy();
+  fireEvent.click(screen.getByText("Leave"));
+  expect(exit).toHaveBeenCalled();
+  expect(mock.rpc).not.toHaveBeenCalled();
+});
+it("guest: join, answer, close without host, remove subscription", async () => {
+  vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_mock");
+  const { default: Live } = await import("../src/Live");
+  vi.useFakeTimers();
+  const code = "ABCDE12345";
+  const state = {
+    code,
+    host: false,
+    players: [
+      { seat: 1, mine: false },
+      { seat: 2, mine: true },
+    ],
+    now: new Date().toISOString(),
+  };
+  const round = {
+    ...state,
+    round: "r",
+    opens: state.now,
+    deadline: new Date(Date.now() + 5000).toISOString(),
+    en: "Test",
+    options: ["A", "B", "C", "D"],
+  };
+  mock.rpc.mockImplementation(async (_, body) => ({
+    data:
+      body.action === "join"
+        ? state
+        : body.action === "close"
+          ? { ...round, correct: 1, closed: "done" }
+          : {
+              ...round,
+              now: new Date().toISOString(),
+              answered: body.action === "answer",
+            },
+  }));
+  const ui = render(<Live lang="es" exit={() => {}} />);
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: code } });
+  await act(async () => {
+    fireEvent.click(screen.getByText("Entrar"));
+  });
+  expect(mock.signInAnonymously).toHaveBeenCalledOnce();
+  expect(screen.queryByText("Iniciar")).toBeNull();
+  await act(async () => {
+    mock.on.mock.calls[0][2]();
+  });
+  expect(screen.getByText("Pregunta en inglés")).toBeTruthy();
+  await act(async () => {
+    fireEvent.click(screen.getByText("B"));
+  });
+  expect(mock.rpc).toHaveBeenCalledWith("arena_play", {
+    action: "answer",
+    pin: code,
+    rid: "r",
+    pick: 1,
+  });
+  expect(screen.queryByText(/✓/)).toBeNull();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(5100);
+  });
+  expect(screen.getByText(/✓ B/)).toBeTruthy();
+  ui.unmount();
+  expect(mock.removeChannel).toHaveBeenCalled();
+});
