@@ -12,19 +12,13 @@ const key =
 const db = /^sb_publishable_[\w-]+$/.test(key)
   ? createClient(url, key, { auth: { storage: window.sessionStorage } })
   : null;
-async function withDeadline<T>(request: Promise<T>): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([
-      request,
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error("offline")), 5000);
-      }),
-    ]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
+const delayNotice = {
+  "pt-BR":
+    "A sala está demorando para conectar. Você pode aguardar ou jogar solo.",
+  en: "The room is taking a while to connect. You can wait or play solo.",
+  es: "La sala tarda en conectarse. Puedes esperar o jugar solo.",
+  fr: "La connexion à la salle prend du temps. Tu peux patienter ou jouer en solo.",
+};
 type State = {
   stage?: number;
   next?: string;
@@ -119,6 +113,15 @@ export default function Live({
   const [events, count] = useState(0);
   const [busy, pending] = useState(false);
   const [now, tick] = useState(0);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!busy || s) {
+      setSlow(false);
+      return;
+    }
+    const timer = setTimeout(() => setSlow(true), 4000);
+    return () => clearTimeout(timer);
+  }, [busy, s]);
   const gate = useRef<Action | null>(null);
   const serial = useRef(0);
   const offset = useRef(0);
@@ -136,7 +139,7 @@ export default function Live({
         const { data, error } = await db.auth.getSession();
         if (error) throw error;
         if (!data.session) {
-          const signed = await withDeadline(db.auth.signInAnonymously());
+          const signed = await db.auth.signInAnonymously();
           if (signed.error) throw signed.error;
         }
       }
@@ -149,11 +152,7 @@ export default function Live({
           rid: previous?.round ?? null,
           pick: pick ?? null,
         })
-        .abortSignal(
-          AbortSignal.timeout(
-            action === "create" || action === "join" ? 5000 : 15000,
-          ),
-        );
+        .abortSignal(AbortSignal.timeout(15000));
       if (ticket !== serial.current) return;
       if (error || !data || data.version !== 4) {
         const reason: Record<string, number> = {
@@ -298,9 +297,15 @@ export default function Live({
           {["es", "fr"].includes(lang) && <p>{t[10]}</p>}
         </>
       )}
-      {(!db || error) && (
+      {(!db || error || (busy && slow && !s)) && (
         <div role="alert">
-          <p>{problem !== null ? ui[problem] : t[8]}</p>
+          <p>
+            {busy && slow && !s
+              ? delayNotice[lang]
+              : problem !== null
+                ? ui[problem]
+                : t[8]}
+          </p>
           <button onClick={solo ?? exit} className="primary">
             {ui[7]} →
           </button>

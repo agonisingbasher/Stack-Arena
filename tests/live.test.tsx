@@ -159,3 +159,39 @@ it("leaves a lobby cleanly even if the network disappears", async () => {
     pin: code,
   });
 });
+
+it("offers solo after four seconds while a slow room can still open", async () => {
+  vi.useFakeTimers();
+  const { default: Live } = await import("../src/Live");
+  let finish!: (state: unknown) => void;
+  mock.rpc.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const view = render(<Live lang="pt-BR" exit={() => {}} />);
+  await act(async () => {
+    fireEvent.click(screen.getByText("Criar sala"));
+    await vi.advanceTimersByTimeAsync(4000);
+  });
+  expect(screen.getByRole("alert").textContent).toContain(
+    "aguardar ou jogar solo",
+  );
+  await act(async () => {
+    finish({
+      data: {
+        version: 4,
+        code: "ABCDE12345",
+        host: true,
+        players: [{ seat: 1, mine: true, online: true }],
+        expires: new Date(Date.now() + 1800000).toISOString(),
+        now: new Date().toISOString(),
+      },
+    });
+  });
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.getByText("ABCDE12345")).toBeTruthy();
+  mock.rpc.mockResolvedValueOnce({ data: {} });
+  view.unmount();
+});
