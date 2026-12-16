@@ -7,6 +7,7 @@ import {
   cleanup,
 } from "@testing-library/react";
 import { afterEach, it, expect, vi } from "vitest";
+import { ui } from "../src/ui";
 import App from "../src/App";
 import { labels } from "../src/i18n";
 import { questions, language } from "../src/solo/bank";
@@ -38,7 +39,15 @@ for (const l of ["pt-BR", "en", "es", "fr"] as const)
         fireEvent.click(buttons[q.correct]);
         expect(screen.getByRole("status").textContent).toContain("+900");
       }
-      act(() => vi.advanceTimersByTime(1400));
+      expect(container.querySelectorAll("ol li")).toHaveLength(4);
+      expect(screen.getAllByText(/· BOT/)).toHaveLength(3);
+      if (round === 0) {
+        fireEvent.click(screen.getByText(ui[l].pause));
+        act(() => vi.advanceTimersByTime(6000));
+        expect(screen.getByRole("status").textContent).toContain(t[11]);
+        fireEvent.click(screen.getByText(ui[l].resume));
+      }
+      act(() => vi.advanceTimersByTime(3200));
     }
     expect(container.querySelectorAll("li")).toHaveLength(4);
     expect(screen.getAllByText(/· BOT/)).toHaveLength(3);

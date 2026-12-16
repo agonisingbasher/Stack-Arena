@@ -1,3 +1,4 @@
+import { ui as displayText, Icon } from "./ui";
 import { invitation, inviteURL, copy } from "./room";
 import { useEffect, useState, useRef } from "react";
 import { createClient } from "@supabase/supabase-js";
@@ -261,6 +262,16 @@ export default function Live({
         </small>
         <button onClick={exit}>{t[9]}</button>
       </div>
+      {busy && <p role="status">{displayText[lang].loading}</p>}
+      {!s && (
+        <>
+          <h2>
+            <Icon name="people" /> {displayText[lang].room}
+          </h2>
+          <p>{displayText[lang].join}</p>
+          {["es", "fr"].includes(lang) && <p>{t[10]}</p>}
+        </>
+      )}
       {(!db || error) && (
         <div role="alert">
           <p>{problem !== null ? ui[problem] : t[8]}</p>
@@ -299,6 +310,7 @@ export default function Live({
           </small>
           {!s.round && (
             <>
+              {online < 2 && <p>{displayText[lang].waiting}</p>}
               <h2 data-code={code}>{code}</h2>
               <div className="row">
                 <input
@@ -387,7 +399,11 @@ export default function Live({
                   <p role="status">
                     {s.answered ? t[6] : ""} {Math.max(0, left)} s
                   </p>
-                  <div key={s.round} className="grid">
+                  <div
+                    key={s.round}
+                    lang={lang === "pt-BR" ? lang : "en"}
+                    className="grid"
+                  >
                     {s.options.map((o, i) => (
                       <button
                         key={i}

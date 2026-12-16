@@ -1,0 +1,95 @@
+import { chromium } from "playwright";
+import { preview } from "vite";
+import assert from "node:assert/strict";
+import { questions } from "../src/solo/bank.ts";
+const server = await preview({
+  preview: { host: "127.0.0.1", port: 4174, strictPort: true },
+});
+const browser = await chromium.launch({
+  executablePath: process.env.ARENA_CHROME || undefined,
+});
+async function run([width, height, lang]) {
+  const mobile = width < 600;
+  const p = await browser.newPage({
+    viewport: { width, height },
+    isMobile: mobile,
+    hasTouch: mobile,
+    reducedMotion: "reduce",
+  });
+  p.setDefaultTimeout(11000);
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(e.message));
+  const shot = async (name) => {
+    assert.equal(
+      await p.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+      0,
+      lang + name,
+    );
+    assert.equal(
+      await p
+        .locator("button")
+        .evaluateAll((bs) =>
+          bs.some((b) => b.offsetHeight < 44 || b.offsetWidth < 44),
+        ),
+      false,
+    );
+    if (process.env.SHOTS)
+      await p.screenshot({
+        path: process.env.SHOTS + "/" + width + "-" + name + ".png",
+        fullPage: true,
+      });
+  };
+  await p.goto("http://127.0.0.1:4174/Stack-Arena/?lang=" + lang);
+  await p.locator("h1").waitFor();
+  await p.evaluate(() => document.fonts.ready);
+  await shot("home");
+  // Direct play must start even when the live module has never been downloaded.
+  await p.context().setOffline(true);
+  await p.locator(".actions button").first().click();
+  await p.locator(".grid button").first().waitFor();
+  await p.locator(".logo").click();
+  await p.context().setOffline(false);
+  await p.locator(".actions button").last().click();
+  await p.locator(".entry").waitFor();
+  await shot("live");
+  await p.context().setOffline(true);
+  await p.locator(".entry button").last().click();
+  await p.getByRole("alert").waitFor();
+  await shot("offline");
+  await p.locator("[role=alert] button").click();
+  const seen = new Set();
+  for (let i = 0; i < 5; i++) {
+    const buttons = p.locator(".grid button");
+    await buttons.first().waitFor();
+    const prompt = await p.locator("h2").innerText();
+    seen.add(prompt);
+    const q = questions(lang).find((item) => item.text === prompt);
+    assert.ok(q);
+    await shot("question" + i);
+    await buttons.nth((q.correct + (i === 2 ? 1 : 0)) % 4).click();
+    await p.locator("ol").waitFor();
+    assert.equal(await p.locator("li").filter({ hasText: "BOT" }).count(), 3);
+    await shot("ranking" + i);
+  }
+  assert.equal(seen.size, 5);
+  await p.locator(".podium").waitFor();
+  await shot("podium");
+  assert.match(await p.locator(".podium small").innerText(), /4\/5/);
+  assert.deepEqual(errors, []);
+  console.log(width, lang, await p.locator("li").allInnerTexts());
+  await p.close();
+}
+try {
+  await Promise.all(
+    [
+      [1366, 900, "pt-BR"],
+      [375, 812, "pt-BR"],
+      [320, 680, "fr"],
+      [390, 844, "es"],
+      [1280, 800, "en"],
+    ].map(run),
+  );
+} finally {
+  await browser.close();
+  await server.close();
+}

@@ -62,6 +62,36 @@ const bank: Entry[] = [
     ["Scheduler", "Circuit breaker", "Serializer", "Router"],
     1,
   ],
+  [
+    "Qual protocolo mantém um canal bidirecional na web?",
+    "Which protocol keeps a two-way channel open on the web?",
+    ["FTP", "SMTP", "WebSocket", "DNS"],
+    2,
+  ],
+  [
+    "Qual sigla indica o tempo de vida de um item em cache?",
+    "Which acronym denotes a cached item's lifetime?",
+    ["TTL", "CPU", "URI", "SDK"],
+    0,
+  ],
+  [
+    "O que impede valores duplicados em uma coluna SQL?",
+    "What prevents duplicate values in a SQL column?",
+    ["ORDER BY", "UNIQUE", "LIMIT", "DEFAULT"],
+    1,
+  ],
+  [
+    "Qual código HTTP indica excesso de requisições?",
+    "Which HTTP status means Too Many Requests?",
+    ["301", "403", "204", "429"],
+    3,
+  ],
+  [
+    "O que busca documentos para contextualizar um modelo de IA?",
+    "What retrieves documents to give an AI model context?",
+    ["CSS", "NAT", "RAG", "CORS"],
+    2,
+  ],
 ];
 export const language = (l: Locale) => (l === "pt-BR" ? "pt-BR" : "en");
 export function questions(l: Locale): Array<Prompt & { correct: number }> {

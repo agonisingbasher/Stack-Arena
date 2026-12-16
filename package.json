@@ -8,9 +8,11 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:sql": "node server/check.mjs",
-    "test:hosted": "npm run build && node e2e/hosted.mjs"
+    "test:hosted": "npm run build && node e2e/hosted.mjs",
+    "test:solo": "npm run build && node e2e/solo.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/space-grotesk": "^5.3.1",
     "@supabase/supabase-js": "^2.120.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
