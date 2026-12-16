@@ -6,6 +6,8 @@ import { useState, useEffect, useRef } from "react";
 import { labels, locale } from "./i18n";
 import type { Locale } from "../shared/contracts";
 import { questions, draw, language } from "./solo/bank";
+import { TopicPicker } from "./Topic";
+import { type Topic } from "../shared/contracts";
 import { Timing } from "./Timing";
 import type { Seconds } from "../shared/contracts";
 import { score } from "./solo/score";
@@ -32,6 +34,7 @@ export default function App() {
   );
   const [ids, setIds] = useState<number[]>([]);
   const [round, setRound] = useState(0);
+  const [topic, setTopic] = useState<Topic>("mixed");
   const [seconds, setSeconds] = useState<Seconds>(5);
   const duration = seconds * 1000;
   const [remaining, tick] = useState(duration);
@@ -73,7 +76,7 @@ export default function App() {
     pause(false);
     count(0);
     name("Dev-" + Math.floor(100 + Math.random() * 900));
-    setIds(draw());
+    setIds(draw(topic));
     update([0, 0, 0, 0]);
     setRound(0);
     tick(duration);
@@ -211,6 +214,7 @@ export default function App() {
               </div>
               {t[16] && <p>{t[16]}</p>}
               <Timing lang={lang} seconds={seconds} change={setSeconds} />
+              <TopicPicker lang={lang} topic={topic} change={setTopic} />
               <div className="actions">
                 <button className="primary" onClick={play}>
                   {t[3]} →

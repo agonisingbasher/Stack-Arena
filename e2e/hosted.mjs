@@ -54,10 +54,11 @@ async function open(i) {
 async function connected(p) {
   await p.locator('[data-channel="SUBSCRIBED"]').waitFor();
 }
-async function match(a, b, leave, seconds) {
+async function match(a, b, leave, seconds, topic) {
   await a.goto("http://127.0.0.1:4173/Stack-Arena/?lang=pt-BR");
   await a.getByRole("button", { name: /Salas ao vivo/ }).click();
-  await a.locator(".entry select").selectOption(String(seconds));
+  await a.locator(".entry select[name=seconds]").selectOption(String(seconds));
+  await a.locator("select[name=topic]").selectOption(topic);
   await button(a, "Criar sala").click();
   const code = await a.locator("[data-code]").innerText();
   const link = await a.getByLabel("Convite").inputValue();
@@ -75,11 +76,15 @@ async function match(a, b, leave, seconds) {
     );
     assert.equal(await p.locator("select").count(), 0);
     assert.equal(
+      await p.locator("[data-topic]").getAttribute("data-topic"),
+      topic,
+    );
+    assert.equal(
       await p.evaluate(() => document.documentElement.scrollWidth - innerWidth),
       0,
     );
   }
-  console.log("Lobby", seconds, "s");
+  console.log("Lobby", topic, seconds, "s");
   assert((await eventCount(a)) > 0, "no Realtime join");
   const before = await eventCount(b);
   await button(a, "Iniciar").click();
@@ -158,8 +163,8 @@ async function match(a, b, leave, seconds) {
 }
 try {
   const [a, b] = await Promise.all([open(0), open(1)]);
-  await match(a, b, false, 5);
-  await match(a, b, true, 10);
+  await match(a, b, false, 5, "db");
+  await match(a, b, true, 10, "syntax");
   assert.deepEqual([...failures], []);
   console.log("Two five-round matches passed, including host exit");
 } finally {

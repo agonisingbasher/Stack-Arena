@@ -8,6 +8,8 @@ import {
   type Locale,
   type Options,
 } from "../shared/contracts";
+import { TopicPicker } from "./Topic";
+import { topics, type Topic } from "../shared/contracts";
 import { Timing } from "./Timing";
 const url =
   import.meta.env.VITE_SUPABASE_URL ??
@@ -27,6 +29,7 @@ const delayNotice = {
 };
 type State = {
   seconds?: Seconds;
+  topic?: Topic;
   stage?: number;
   next?: string;
   expires: string;
@@ -111,6 +114,7 @@ export default function Live({
 }) {
   const t = words[lang];
   const ui = copy[lang];
+  const [topic, setTopic] = useState<Topic>("mixed");
   const [seconds, setSeconds] = useState<Seconds>(5);
   const [pin, setPin] = useState(invitation);
   const [copied, mark] = useState(false);
@@ -156,7 +160,11 @@ export default function Live({
       const { data, error } = await db
         .rpc("arena_play", {
           action:
-            action === "create" && seconds !== 5 ? "create_" + seconds : action,
+            action === "create"
+              ? "create" +
+                (seconds === 5 ? "" : "_" + seconds) +
+                (topic === "mixed" ? "" : ":" + topic)
+              : action,
           pin: previous?.code ?? pin,
           rid: previous?.round ?? null,
           pick: pick ?? null,
@@ -167,6 +175,8 @@ export default function Live({
         error ||
         !data ||
         data.version !== 4 ||
+        !topics.includes(data.topic ?? "mixed") ||
+        (action === "create" && (data.topic ?? "mixed") !== topic) ||
         !modes.includes(data.seconds ?? 5) ||
         (action === "create" && (data.seconds ?? 5) !== seconds)
       ) {
@@ -353,6 +363,12 @@ export default function Live({
             change={setSeconds}
             disabled={busy}
           />
+          <TopicPicker
+            lang={lang}
+            topic={topic}
+            disabled={busy}
+            change={setTopic}
+          />
           <button disabled={busy} onClick={() => send("create")}>
             {t[0]}
           </button>
@@ -364,6 +380,7 @@ export default function Live({
             Realtime · {channelState === "SUBSCRIBED" ? "●" : "○"} {events}
           </small>
           <Timing lang={lang} seconds={s.seconds ?? 5} />
+          <TopicPicker lang={lang} topic={s.topic ?? "mixed"} />
           {!s.round && (
             <>
               {online < 2 && <p>{displayText[lang].waiting}</p>}

@@ -550,3 +550,12 @@ a:focus-visible {
   margin-top: 8px;
   justify-content: space-between;
 }
+.timing select {
+  max-width: 100%;
+  min-width: 0;
+}
+.entry label.topic {
+  padding-top: 0;
+  border: 0;
+  margin: 0;
+}

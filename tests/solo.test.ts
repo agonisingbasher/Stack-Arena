@@ -39,3 +39,14 @@ for (const [seconds, ms, expected] of timingCases) {
     expect(score(true, ms, true, mode)).toBeNull();
   });
 }
+
+it.each(["db", "arch", "front", "back", "syntax"] as const)(
+  "six independent %s questions",
+  (topic) => {
+    const pool = questions("en");
+    expect(pool.filter((q) => q.topic === topic)).toHaveLength(6);
+    const picked = draw(topic);
+    expect(new Set(picked).size).toBe(5);
+    expect(picked.every((i) => pool[i].topic === topic)).toBe(true);
+  },
+);

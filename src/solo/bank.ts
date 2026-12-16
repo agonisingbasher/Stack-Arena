@@ -1,25 +1,36 @@
-import type { Locale, Options, Prompt } from "../../shared/contracts";
-type Entry = [string, string, Options, number, Options?];
+import type { Locale, Options, Prompt, Topic } from "../../shared/contracts";
+type Entry = [
+  Exclude<Topic, "mixed">,
+  string,
+  string,
+  Options,
+  number,
+  Options?,
+];
 const bank: Entry[] = [
   [
+    "arch",
     "Quem distribui tráfego entre servidores?",
     "What distributes traffic across servers?",
     ["Cache", "Proxy DNS", "Load balancer", "Firewall"],
     2,
   ],
   [
+    "arch",
     "O que acelera leituras repetidas?",
     "What speeds up repeated reads?",
     ["Cache", "Webhook", "Mutex", "Rollback"],
     0,
   ],
   [
+    "back",
     "Qual código HTTP indica criação bem-sucedida?",
     "Which HTTP status means Created?",
     ["200", "201", "404", "500"],
     1,
   ],
   [
+    "back",
     "Qual estrutura segue FIFO?",
     "Which structure follows FIFO?",
     ["Pilha", "Árvore", "Grafo", "Fila"],
@@ -27,84 +38,206 @@ const bank: Entry[] = [
     ["Stack", "Tree", "Graph", "Queue"],
   ],
   [
+    "db",
     "Qual operação SQL desfaz uma transação aberta?",
     "Which SQL command undoes an open transaction?",
     ["COMMIT", "ROLLBACK", "SELECT", "JOIN"],
     1,
   ],
   [
+    "arch",
     "Quem entrega arquivos perto do usuário?",
     "What serves files near users?",
     ["CDN", "ORM", "JWT", "CLI"],
     0,
   ],
   [
+    "back",
     "O que limita requisições por minuto?",
     "What limits requests per minute?",
     ["Sharding", "Pooling", "Rate limiting", "Logging"],
     2,
   ],
   [
+    "back",
     "Qual método HTTP é idempotente por definição?",
     "Which HTTP method is idempotent by definition?",
     ["POST", "PATCH", "CONNECT", "PUT"],
     3,
   ],
   [
+    "arch",
     "O que divide dados entre servidores por chave?",
     "What partitions data across servers by key?",
     ["Sharding", "Tracing", "Logging", "Polling"],
     0,
   ],
   [
+    "arch",
     "Quem interrompe chamadas após falhas sucessivas?",
     "What stops calls after repeated failures?",
     ["Scheduler", "Circuit breaker", "Serializer", "Router"],
     1,
   ],
   [
+    "back",
     "Qual protocolo mantém um canal bidirecional na web?",
     "Which protocol keeps a two-way channel open on the web?",
     ["FTP", "SMTP", "WebSocket", "DNS"],
     2,
   ],
   [
-    "Qual sigla indica o tempo de vida de um item em cache?",
-    "Which acronym denotes a cached item's lifetime?",
+    "db",
+    "Qual sigla indica o tempo de vida de uma chave no Redis?",
+    "Which acronym denotes the lifetime of a Redis key?",
     ["TTL", "CPU", "URI", "SDK"],
     0,
   ],
   [
+    "db",
     "O que impede valores duplicados em uma coluna SQL?",
     "What prevents duplicate values in a SQL column?",
     ["ORDER BY", "UNIQUE", "LIMIT", "DEFAULT"],
     1,
   ],
   [
-    "Qual comando Git usa busca binária para localizar uma regressão?",
-    "Which Git command uses binary search to locate a regression?",
+    "back",
+    "Qual comando Git usa busca binária para localizar uma regressão na API?",
+    "Which Git command uses binary search to locate an API regression?",
     ["git fetch", "git add", "git stash", "git bisect"],
     3,
   ],
   [
+    "arch",
     "O que busca documentos para contextualizar um modelo de IA?",
     "What retrieves documents to give an AI model context?",
     ["CSS", "NAT", "RAG", "CORS"],
     2,
   ],
+  [
+    "db",
+    "Qual cláusula SQL ordena o resultado?",
+    "Which SQL clause sorts the result?",
+    ["ORDER BY", "GROUP BY", "HAVING", "LIMIT"],
+    0,
+  ],
+  [
+    "db",
+    "Qual restrição SQL liga uma tabela à chave de outra?",
+    "Which SQL constraint references a key in another table?",
+    ["DEFAULT", "NOT NULL", "FOREIGN KEY", "CHECK"],
+    2,
+  ],
+  [
+    "db",
+    "Qual comando SQL altera valores em linhas existentes?",
+    "Which SQL command changes values in existing rows?",
+    ["DROP", "UPDATE", "INSERT", "CREATE"],
+    1,
+  ],
+  [
+    "front",
+    "Qual elemento HTML cria um link com href?",
+    "Which HTML element creates a hyperlink with href?",
+    ["<a>", "<p>", "<button>", "<span>"],
+    0,
+  ],
+  [
+    "front",
+    "Qual seletor CSS aponta para a classe card?",
+    "Which CSS selector targets the card class?",
+    ["#card", "card", "*", ".card"],
+    3,
+  ],
+  [
+    "front",
+    "Qual propriedade CSS controla o espaço interno de uma caixa?",
+    "Which CSS property controls space inside a box border?",
+    ["margin", "padding", "gap", "outline"],
+    1,
+  ],
+  [
+    "front",
+    "Qual gancho React guarda estado local?",
+    "Which React hook stores local state?",
+    ["useMemo", "useEffect", "useState", "useId"],
+    2,
+  ],
+  [
+    "front",
+    "Qual elemento HTML representa um botão nativo?",
+    "Which HTML element represents a native button?",
+    ["<button>", "<section>", "<span>", "<label>"],
+    0,
+  ],
+  [
+    "front",
+    "Qual API armazena dados no navegador apenas durante a sessão da aba?",
+    "Which browser API stores data for the tab session?",
+    ["localStorage", "CacheStorage", "sessionStorage", "IndexedDB"],
+    2,
+  ],
+  [
+    "syntax",
+    "Em Python usamos and. Qual operador faz o E lógico com curto-circuito em C#?",
+    "Python uses and. Which C# operator performs short-circuit logical AND?",
+    ["&", "&&", "||", "and"],
+    1,
+  ],
+  [
+    "syntax",
+    "Qual par representa a negação lógica em Python e C#, nessa ordem?",
+    "Which pair means logical negation in Python and C#, in that order?",
+    ["! / not", "~ / !", "not / !", "not / ~"],
+    2,
+  ],
+  [
+    "syntax",
+    "Como escrever o valor verdadeiro em Python e Java, nessa ordem?",
+    "How do you write true in Python and Java, in that order?",
+    ["true / True", "TRUE / TRUE", "true / true", "True / true"],
+    3,
+  ],
+  [
+    "syntax",
+    "Qual operador JavaScript compara sem coerção de tipo?",
+    "Which JavaScript equality operator avoids type coercion?",
+    ["===", "==", "=", "=>"],
+    0,
+  ],
+  [
+    "syntax",
+    "Como iniciar um comentário de linha em Python e C#, nessa ordem?",
+    "How do you start a line comment in Python and C#, in that order?",
+    ["// e #", "# e //", "-- e #", "// e --"],
+    1,
+    ["// and #", "# and //", "-- and #", "// and --"],
+  ],
+  [
+    "syntax",
+    "Qual operador Python eleva um número a uma potência?",
+    "Which Python operator raises a number to a power?",
+    ["^", "%", "**", "//"],
+    2,
+  ],
 ];
 export const language = (l: Locale) => (l === "pt-BR" ? "pt-BR" : "en");
-export function questions(l: Locale): Array<Prompt & { correct: number }> {
+export function questions(
+  l: Locale,
+): Array<Prompt & { correct: number; topic: Topic }> {
   const en = language(l) === "en";
-  return bank.map(([pt, eng, options, correct, translated], i) => ({
+  return bank.map(([topic, pt, eng, options, correct, translated], i) => ({
+    topic,
     id: "solo-" + i,
     text: en ? eng : pt,
     options: en && translated ? translated : options,
     correct,
   }));
 }
-export function draw() {
-  const ids = bank.map((_, i) => i);
+export function draw(topic: Topic = "mixed") {
+  const ids = bank.flatMap(([t], i) =>
+    topic === "mixed" || t === topic ? [i] : [],
+  );
   return Array.from(
     { length: 5 },
     () => ids.splice(Math.floor(Math.random() * ids.length), 1)[0],

@@ -65,7 +65,9 @@ for (const seconds of [5, 10, 20, 30])
     vi.useFakeTimers();
     history.replaceState(null, "", "/?lang=en");
     const { container } = render(<App />);
-    const select = screen.getByRole("combobox") as HTMLSelectElement;
+    const select = screen.getByRole("combobox", {
+      name: /time per question/i,
+    }) as HTMLSelectElement;
     expect(select.value).toBe("5");
     fireEvent.change(select, { target: { value: String(seconds) } });
     fireEvent.click(screen.getByText("Play now →"));

@@ -1,7 +1,7 @@
 import type { Locale } from "../shared/contracts";
 export const labels = {
   "pt-BR": [
-    "Arquitetura de sistemas",
+    "Quiz de tecnologia",
     "Teste sua stack.",
     "Cinco perguntas. Escolha 5, 10, 20 ou 30 segundos por pergunta. Acerte rápido para ganhar mais pontos.",
     "Jogar agora",
@@ -20,7 +20,7 @@ export const labels = {
     "",
   ],
   en: [
-    "System architecture",
+    "Technology quiz",
     "Test your stack.",
     "Five questions. Choose 5, 10, 20 or 30 seconds per question. Answer fast to earn more points.",
     "Play now",
@@ -39,7 +39,7 @@ export const labels = {
     "",
   ],
   es: [
-    "Arquitectura de sistemas",
+    "Quiz de tecnología",
     "Pon a prueba tu stack.",
     "Cinco preguntas. Elige 5, 10, 20 o 30 segundos por pregunta. Responde rápido para ganar más puntos.",
     "Jugar ahora",
@@ -58,7 +58,7 @@ export const labels = {
     "Las preguntas se muestran en inglés.",
   ],
   fr: [
-    "Architecture des systèmes",
+    "Quiz de technologie",
     "Teste ta stack.",
     "Cinq questions. Choisis 5, 10, 20 ou 30 secondes par question. Réponds vite pour marquer plus de points.",
     "Jouer",

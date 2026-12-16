@@ -205,6 +205,7 @@ it.each([5, 10, 20, 30])(
       data: {
         version: 4,
         seconds,
+        topic: "syntax",
         code,
         host: true,
         players: [{ seat: 1, mine: true, online: true }],
@@ -213,18 +214,25 @@ it.each([5, 10, 20, 30])(
       },
     });
     const view = render(<Live lang="en" exit={() => {}} />);
-    fireEvent.change(screen.getByRole("combobox"), {
-      target: { value: String(seconds) },
+    fireEvent.change(
+      screen.getByRole("combobox", { name: /time per question/i }),
+      {
+        target: { value: String(seconds) },
+      },
+    );
+    fireEvent.change(screen.getByRole("combobox", { name: /Topic/i }), {
+      target: { value: "syntax" },
     });
     fireEvent.click(screen.getByText("Create room"));
     await screen.findByText(code);
     expect(mock.rpc).toHaveBeenCalledWith(
       "arena_play",
       expect.objectContaining({
-        action: seconds === 5 ? "create" : "create_" + seconds,
+        action: (seconds === 5 ? "create" : "create_" + seconds) + ":syntax",
       }),
     );
     expect(screen.getByText(seconds + " s")).toBeTruthy();
+    expect(screen.getByText("Language syntax")).toBeTruthy();
     expect(screen.queryByRole("combobox")).toBeNull();
     mock.rpc.mockResolvedValueOnce({ data: {} });
     view.unmount();

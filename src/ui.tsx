@@ -4,7 +4,7 @@ export const ui = {
     speed: "s por pergunta",
     count: "5 rodadas",
     detail:
-      "Acerte rápido e dispute o primeiro lugar no quiz de arquitetura de sistemas.",
+      "Acerte rápido e dispute o primeiro lugar no quiz de tecnologia.",
     loading: "Conectando…",
     room: "Sala ao vivo",
     join: "Crie uma sala ou entre com o código de um amigo.",
@@ -26,7 +26,7 @@ export const ui = {
     speed: "s per question",
     count: "5 rounds",
     detail:
-      "Answer fast and compete for first place in a system architecture quiz.",
+      "Answer fast and compete for first place in a technology quiz.",
     loading: "Connecting…",
     room: "Live room",
     join: "Create a room or enter a friend's code.",
@@ -47,7 +47,7 @@ export const ui = {
     speed: "s por pregunta",
     count: "5 rondas",
     detail:
-      "Responde rápido y compite por el primer puesto en el quiz de arquitectura de sistemas.",
+      "Responde rápido y compite por el primer puesto en el quiz de tecnología.",
     loading: "Conectando…",
     room: "Sala en vivo",
     join: "Crea una sala o introduce el código de un amigo.",
@@ -68,7 +68,7 @@ export const ui = {
     speed: "s par question",
     count: "5 manches",
     detail:
-      "Réponds vite et vise la première place au quiz d’architecture des systèmes.",
+      "Réponds vite et vise la première place au quiz de technologie.",
     loading: "Connexion…",
     room: "Salle en direct",
     join: "Crée une salle ou saisis le code d’un ami.",

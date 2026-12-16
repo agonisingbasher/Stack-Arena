@@ -135,6 +135,7 @@ try {
   console.log("Guest closed after host disconnected");
   await owner.query(file("./q4.sql"));
   await owner.query(file("./timing.sql"));
+  await owner.query(file("./topics.sql"));
   assert.equal((await b.rpc("read", room.code)).seconds, 5);
   for (const [seconds, ms, points] of JSON.parse(
     file("../shared/timing.json"),
@@ -145,6 +146,7 @@ try {
     );
     assert.equal(rows[0].points, points);
   }
+  await assert.rejects(a.rpc("create_20:unknown"), /invalid action/);
   console.log("20 proportional scoring cases passed");
   assert.equal((await b.rpc("read", room.code)).stage, 5);
   const [lead, ...people] = await Promise.all(
@@ -262,6 +264,50 @@ try {
   console.log(
     "Q4 six seats, presence, host exit, five unique rounds, concurrency and expiry passed",
   );
+  await owner.query("update arena.questions set topic='arch'");
+  for (const topic of ["db", "front", "back", "syntax", "arch"]) {
+    await owner.query(
+      "with q as (insert into arena.questions(topic,pt,en,options) select $1,'PT'||i,'EN'||i,array['A','B','C','D'] from generate_series(1,6) i returning id) insert into arena.answer_keys select id,2 from q",
+      [topic],
+    );
+    const host = await player(),
+      client = await player();
+    const lobby = await host.rpc("create_20:" + topic);
+    assert.equal(lobby.topic, topic);
+    assert.equal((await client.rpc("join", lobby.code)).topic, topic);
+    await assert.rejects(
+      host.c.query("update public.rooms set topic='mixed' where code=$1", [
+        lobby.code,
+      ]),
+      { code: "42501" },
+    );
+    let cur = await host.rpc("start", lobby.code);
+    const ids = new Set();
+    for (let i = 1; i <= 5; i++) {
+      const item = (
+        await owner.query(
+          "select q.topic,q.id from arena.rounds r join arena.questions q on r.question=q.id where r.id=$1",
+          [cur.round],
+        )
+      ).rows[0];
+      assert.equal(item.topic, topic);
+      ids.add(item.id);
+      assert.equal(cur.stage, i);
+      assert.equal(cur.seconds, 20);
+      await owner.query(
+        "update arena.rounds set opens=now()-interval '21 seconds', deadline=now()-interval '1 second' where id=$1",
+        [cur.round],
+      );
+      await client.rpc("close", lobby.code, cur.round);
+      await owner.query(
+        "update arena.rounds set closed=now()-interval '4 seconds' where id=$1",
+        [cur.round],
+      );
+      cur = await client.rpc("close", lobby.code, cur.round);
+    }
+    assert.equal(ids.size, 5);
+  }
+  console.log("Five locked topics, five distinct rounds per topic passed");
 } finally {
   await Promise.all(clients.map((c) => c.end()));
   await root.query("drop database if exists " + db);

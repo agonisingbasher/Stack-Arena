@@ -43,8 +43,13 @@ async function run([width, height, lang]) {
   await p.locator("h1").waitFor();
   await p.evaluate(() => document.fonts.ready);
   const seconds = { 375: 10, 320: 30, 390: 20 }[width] ?? 5;
-  assert.equal(await p.locator("select").inputValue(), "5");
-  await p.locator("select").selectOption(String(seconds));
+  assert.equal(await p.locator("select[name=seconds]").inputValue(), "5");
+  await p.locator("select[name=seconds]").selectOption(String(seconds));
+  const topic =
+    { 375: "syntax", 320: "front", 390: "arch", 1366: "back", 1280: "db" }[
+      width
+    ] ?? "mixed";
+  await p.locator("select[name=topic]").selectOption(topic);
   await shot("home");
   await p.locator(".help").focus();
   await p.keyboard.press("Enter");
@@ -65,8 +70,12 @@ async function run([width, height, lang]) {
   await p.context().setOffline(false);
   await p.locator(".actions button").last().click();
   await p.locator(".entry").waitFor();
-  assert.equal(await p.locator(".entry select").inputValue(), "5");
-  await p.locator(".entry select").selectOption(String(seconds));
+  assert.equal(
+    await p.locator(".entry select[name=seconds]").inputValue(),
+    "5",
+  );
+  await p.locator(".entry select[name=seconds]").selectOption(String(seconds));
+  await p.locator("select[name=topic]").selectOption(topic);
   await shot("live");
   await p.context().setOffline(true);
   await p.locator(".entry button").last().click();
@@ -85,6 +94,7 @@ async function run([width, height, lang]) {
     seen.add(prompt);
     const q = questions(lang).find((item) => item.text === prompt);
     assert.ok(q);
+    if (topic !== "mixed") assert.equal(q.topic, topic);
     await shot("question" + i);
     await buttons.nth((q.correct + (i === 2 ? 1 : 0)) % 4).click();
     await p.locator("ol").waitFor();
@@ -103,6 +113,7 @@ try {
   await Promise.all(
     [
       [1366, 900, "pt-BR"],
+      [360, 780, "en"],
       [375, 812, "pt-BR"],
       [320, 680, "fr"],
       [390, 844, "es"],

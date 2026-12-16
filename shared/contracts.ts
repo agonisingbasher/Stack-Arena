@@ -34,3 +34,12 @@ export interface Reveal {
   correct: number;
   ranking: Player[];
 }
+export const topics = [
+  "mixed",
+  "db",
+  "arch",
+  "front",
+  "back",
+  "syntax",
+] as const;
+export type Topic = (typeof topics)[number];

@@ -45,6 +45,7 @@ export function Timing({
     <label className="timing">
       {copy[lang][live ? 1 : 0]}
       <select
+        name="seconds"
         value={seconds}
         disabled={disabled}
         onChange={(e) => {
