@@ -1,0 +1,1 @@
+Q3 — Banco multiplayer privado. Nenhum dado de sala ou gabarito no cliente, repositório ou build. Usar somente os contratos de transporte em shared/contracts.ts. Nenhuma importação de src/solo. O servidor deriva identidade e horário e só entrega Reveal após o encerramento.

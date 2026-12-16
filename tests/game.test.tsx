@@ -1,0 +1,52 @@
+// @vitest-environment jsdom
+import {
+  render,
+  fireEvent,
+  screen,
+  act,
+  cleanup,
+} from "@testing-library/react";
+import { afterEach, it, expect, vi } from "vitest";
+import App from "../src/App";
+import { labels } from "../src/i18n";
+import { questions, language } from "../src/solo/bank";
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+for (const l of ["pt-BR", "en", "es", "fr"] as const)
+  it("solo " + l, () => {
+    vi.useFakeTimers();
+    history.replaceState(null, "", "/Stack-Arena/?lang=" + l);
+    const { container } = render(<App />);
+    const t = labels[l];
+    if (t[16]) expect(screen.getByText(t[16])).toBeTruthy();
+    fireEvent.click(screen.getByText(t[5]));
+    fireEvent.click(screen.getByText("← " + t[8]));
+    fireEvent.click(screen.getByText(t[3] + " →"));
+    for (let round = 0; round < 5; round++) {
+      const h = screen.getByRole("heading");
+      expect(h.parentElement?.lang).toBe(language(l));
+      const q = questions(l).find((item) => item.text === h.textContent)!;
+      if (round === 0) {
+        act(() => vi.advanceTimersByTime(5000));
+        expect(screen.getByRole("status").textContent).toContain(t[11]);
+      } else {
+        act(() => vi.advanceTimersByTime(1000));
+        const buttons = container.querySelectorAll(".grid button");
+        fireEvent.click(buttons[q.correct]);
+        fireEvent.click(buttons[q.correct]);
+        expect(screen.getByRole("status").textContent).toContain("+900");
+      }
+      act(() => vi.advanceTimersByTime(1400));
+    }
+    expect(container.querySelectorAll("li")).toHaveLength(4);
+    expect(screen.getAllByText(/· BOT/)).toHaveLength(3);
+    expect(container.querySelector("ol")?.textContent).toContain(
+      t[10] + " 3600 pts",
+    );
+    fireEvent.click(screen.getByText(t[14] + " ↻"));
+    expect(screen.getByText("0 pts")).toBeTruthy();
+    fireEvent.click(screen.getByText(t[15]));
+    expect(screen.getByText(t[1])).toBeTruthy();
+  });
