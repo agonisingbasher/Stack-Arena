@@ -134,6 +134,18 @@ try {
   assert(done.closed && done.players.every((p) => p.points === 0));
   console.log("Guest closed after host disconnected");
   await owner.query(file("./q4.sql"));
+  await owner.query(file("./timing.sql"));
+  assert.equal((await b.rpc("read", room.code)).seconds, 5);
+  for (const [seconds, ms, points] of JSON.parse(
+    file("../shared/timing.json"),
+  )) {
+    const { rows } = await owner.query(
+      "select arena.score(true,$1,false,$2) as points",
+      [ms, seconds],
+    );
+    assert.equal(rows[0].points, points);
+  }
+  console.log("20 proportional scoring cases passed");
   assert.equal((await b.rpc("read", room.code)).stage, 5);
   const [lead, ...people] = await Promise.all(
     Array.from({ length: 7 }, player),
@@ -159,6 +171,33 @@ try {
   await owner.query(
     "with q as (insert into arena.questions(pt,en,options) select 'PT'||i,'EN'||i,array['A','B','C','D'] from generate_series(1,4) i returning id) insert into arena.answer_keys select id,2 from q",
   );
+  await assert.rejects(lead.rpc("create_60"), /invalid action/);
+  for (const seconds of [10, 20, 30]) {
+    const creator = await player(),
+      visitor = await player();
+    const created = await creator.rpc("create_" + seconds);
+    assert.equal(created.seconds, seconds);
+    const pin = created.code;
+    assert.equal((await visitor.rpc("join", pin, null, 5)).seconds, seconds);
+    await assert.rejects(
+      creator.c.query("update public.rooms set round_seconds=5 where code=$1", [
+        pin,
+      ]),
+      { code: "42501" },
+    );
+    await assert.rejects(visitor.rpc("start", pin), /cannot start/);
+    const first = await creator.rpc("start", pin, null, 5);
+    assert.equal(
+      Date.parse(first.deadline) - Date.parse(first.opens),
+      seconds * 1000,
+    );
+    const view = await visitor.rpc("close", pin, first.round, 5);
+    assert.equal(view.deadline, first.deadline);
+    assert(!view.closed);
+  }
+  console.log(
+    "Local RPC contract: fixed lobby time, no client override, 10/20/30s passed",
+  );
   let state = await lead.rpc("start", k);
   await lead.c.end();
   clients.splice(clients.indexOf(lead.c), 1);
@@ -167,6 +206,7 @@ try {
   const seen = new Set();
   for (let i = 1; i <= 5; i++) {
     assert.equal(state.stage, i);
+    assert.equal(Date.parse(state.deadline) - Date.parse(state.opens), 5000);
     assert(!state.correct && !state.closed);
     const id = state.round;
     await wait(Date.parse(state.opens) - Date.now() + 100);

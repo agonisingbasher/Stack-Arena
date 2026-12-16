@@ -33,6 +33,12 @@ async function open(i) {
       }
       const v = await res.json();
       if (
+        v.opens &&
+        v.deadline &&
+        Date.parse(v.deadline) - Date.parse(v.opens) !== v.seconds * 1000
+      )
+        failures.add("deadline");
+      if (
         v.players &&
         !v.closed &&
         (v.correct !== undefined ||
@@ -48,9 +54,10 @@ async function open(i) {
 async function connected(p) {
   await p.locator('[data-channel="SUBSCRIBED"]').waitFor();
 }
-async function match(a, b, leave) {
+async function match(a, b, leave, seconds) {
   await a.goto("http://127.0.0.1:4173/Stack-Arena/?lang=pt-BR");
   await a.getByRole("button", { name: /Salas ao vivo/ }).click();
+  await a.locator(".entry select").selectOption(String(seconds));
   await button(a, "Criar sala").click();
   const code = await a.locator("[data-code]").innerText();
   const link = await a.getByLabel("Convite").inputValue();
@@ -61,6 +68,18 @@ async function match(a, b, leave) {
   await button(b, "Entrar").click();
   await Promise.all([a, b].map((p) => p.locator("ol li").nth(1).waitFor()));
   await connected(b);
+  for (const p of [a, b]) {
+    assert.equal(
+      await p.locator("[data-seconds]").getAttribute("data-seconds"),
+      String(seconds),
+    );
+    assert.equal(await p.locator("select").count(), 0);
+    assert.equal(
+      await p.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+      0,
+    );
+  }
+  console.log("Lobby", seconds, "s");
   assert((await eventCount(a)) > 0, "no Realtime join");
   const before = await eventCount(b);
   await button(a, "Iniciar").click();
@@ -102,7 +121,7 @@ async function match(a, b, leave) {
       active.map((p) =>
         p
           .getByRole("heading", { name: title, exact: true })
-          .waitFor({ timeout: 11000 }),
+          .waitFor({ timeout: seconds * 1000 + 6000 }),
       ),
     );
     const rankings = await Promise.all(
@@ -139,8 +158,8 @@ async function match(a, b, leave) {
 }
 try {
   const [a, b] = await Promise.all([open(0), open(1)]);
-  await match(a, b, false);
-  await match(a, b, true);
+  await match(a, b, false, 5);
+  await match(a, b, true, 10);
   assert.deepEqual([...failures], []);
   console.log("Two five-round matches passed, including host exit");
 } finally {

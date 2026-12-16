@@ -3,7 +3,7 @@ export const labels = {
   "pt-BR": [
     "Arquitetura de sistemas",
     "Teste sua stack.",
-    "Cinco perguntas. Cinco segundos por resposta. Acerte rápido para ganhar mais pontos.",
+    "Cinco perguntas. Escolha 5, 10, 20 ou 30 segundos por pergunta. Acerte rápido para ganhar mais pontos.",
     "Jogar agora",
     "Solo contra 3 bots",
     "Como funciona",
@@ -22,7 +22,7 @@ export const labels = {
   en: [
     "System architecture",
     "Test your stack.",
-    "Five questions. Five seconds each. Answer fast to earn more points.",
+    "Five questions. Choose 5, 10, 20 or 30 seconds per question. Answer fast to earn more points.",
     "Play now",
     "Solo against 3 bots",
     "How it works",
@@ -41,7 +41,7 @@ export const labels = {
   es: [
     "Arquitectura de sistemas",
     "Pon a prueba tu stack.",
-    "Cinco preguntas. Cinco segundos por respuesta. Responde rápido para ganar más puntos.",
+    "Cinco preguntas. Elige 5, 10, 20 o 30 segundos por pregunta. Responde rápido para ganar más puntos.",
     "Jugar ahora",
     "Solo contra 3 bots",
     "Cómo funciona",
@@ -60,7 +60,7 @@ export const labels = {
   fr: [
     "Architecture des systèmes",
     "Teste ta stack.",
-    "Cinq questions. Cinq secondes par réponse. Réponds vite pour marquer plus de points.",
+    "Cinq questions. Choisis 5, 10, 20 ou 30 secondes par question. Réponds vite pour marquer plus de points.",
     "Jouer",
     "Solo contre 3 bots",
     "Fonctionnement",

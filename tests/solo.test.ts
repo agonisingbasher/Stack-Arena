@@ -27,3 +27,15 @@ describe("Q1", () => {
       expect(q.options[q.correct]).toBeTruthy();
     }));
 });
+
+import timingCases from "../shared/timing.json";
+import { modes } from "../shared/contracts";
+for (const [seconds, ms, expected] of timingCases) {
+  it("scores " + ms + " ms in " + seconds + " s", () => {
+    const mode = modes.find((n) => n === seconds);
+    expect(mode).toBeDefined();
+    expect(score(true, ms, false, mode)).toBe(expected);
+    expect(score(false, ms, false, mode)).toBe(0);
+    expect(score(true, ms, true, mode)).toBeNull();
+  });
+}

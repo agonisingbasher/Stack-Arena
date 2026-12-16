@@ -6,7 +6,9 @@ import { useState, useEffect, useRef } from "react";
 import { labels, locale } from "./i18n";
 import type { Locale } from "../shared/contracts";
 import { questions, draw, language } from "./solo/bank";
-import { duration, score } from "./solo/score";
+import { Timing } from "./Timing";
+import type { Seconds } from "../shared/contracts";
+import { score } from "./solo/score";
 
 import { Icon, Stack, ui } from "./ui";
 import "@fontsource-variable/space-grotesk";
@@ -30,6 +32,8 @@ export default function App() {
   );
   const [ids, setIds] = useState<number[]>([]);
   const [round, setRound] = useState(0);
+  const [seconds, setSeconds] = useState<Seconds>(5);
+  const duration = seconds * 1000;
   const [remaining, tick] = useState(duration);
   const [result, reveal] = useState<{ choice: number; points: number } | null>(
     null,
@@ -81,7 +85,7 @@ export default function App() {
     locked.current = true;
     const elapsed = Math.floor(performance.now() - start.current);
     if (elapsed >= duration) choice = -1;
-    const earned = score(choice === q.correct, elapsed) ?? 0;
+    const earned = score(choice === q.correct, elapsed, false, seconds) ?? 0;
     if (earned) count((n) => n + 1);
     const gains = [
       earned,
@@ -89,7 +93,9 @@ export default function App() {
         (skill) =>
           score(
             Math.random() < skill,
-            1000 + Math.floor(Math.random() * 4000),
+            Math.floor(duration * (0.2 + Math.random() * 0.8)),
+            false,
+            seconds,
           ) ?? 0,
       ),
     ];
@@ -197,16 +203,14 @@ export default function App() {
                   <Icon name="layers" />
                   {u.count}
                 </span>
-                <span>
-                  <Icon name="time" />
-                  {u.speed}
-                </span>
+
                 <span>
                   <Icon name="bot" />
                   {t[4]}
                 </span>
               </div>
               {t[16] && <p>{t[16]}</p>}
+              <Timing lang={lang} seconds={seconds} change={setSeconds} />
               <div className="actions">
                 <button className="primary" onClick={play}>
                   {t[3]} →
@@ -300,7 +304,7 @@ export default function App() {
                   <progress
                     max={duration}
                     value={remaining}
-                    aria-label={u.speed}
+                    aria-label={seconds + " " + u.speed}
                   />
                   <b>{Math.ceil(remaining / 1000)} s</b>
                 </div>

@@ -2,12 +2,12 @@
 
 [Jogar](https://agonisingbasher.github.io/Stack-Arena/?lang=pt-BR) · [Portfólio](https://agonisingbasher.github.io/personal-website/?lang=pt-BR) · [Arquitetura](docs/arquitetura.md)
 
-Quiz de tecnologia de Felipe Alexandre em React, TypeScript e Vite. Jogue cinco rodadas de cinco segundos no navegador ou dispute uma sala de duas a seis pessoas. Acesse **Como funciona** na tela inicial para entender de onde vêm as perguntas e os pontos.
+Quiz de tecnologia de Felipe Alexandre em React, TypeScript e Vite. Jogue cinco rodadas de 5, 10, 20 ou 30 segundos por pergunta no navegador ou dispute uma sala de duas a seis pessoas. Acesse **Como funciona** na tela inicial para entender de onde vêm as perguntas e os pontos.
 
 ## Jogar
 
-- **Solo** — selecione **Jogar agora**. Nova, Pixel e Byte são bots locais identificados no placar. Cada partida sorteia cinco das quinze perguntas sem repetir. É possível pausar o avanço entre rodadas e jogar novamente depois do pódio. Depois de baixar a página, o solo dispensa conta e conexão com o Supabase.
-- **Multiplayer** — abra **Salas ao vivo**, clique em **Criar sala** e compartilhe o convite. Em outro navegador, abra o link e confirme **Entrar** ou digite o código de dez caracteres. O anfitrião inicia quando há pelo menos dois participantes online. O servidor recebe a primeira resposta válida de cada jogador e revela o resultado no encerramento. Após três segundos de classificação, o próximo ciclo começa. A quinta rodada termina no pódio.
+- **Solo** — escolha o tempo (padrão de 5 s) e selecione **Jogar agora**. Nova, Pixel e Byte são bots locais identificados no placar. Cada partida sorteia cinco das quinze perguntas sem repetir. É possível pausar o avanço entre rodadas e jogar novamente depois do pódio. Depois de baixar a página, o solo dispensa conta e conexão com o Supabase.
+- **Multiplayer** — abra **Salas ao vivo**, escolha o tempo para todos antes de clicar em **Criar sala** e compartilhe o convite. Em outro navegador, abra o link e confirme **Entrar** ou digite o código de dez caracteres. O anfitrião inicia quando há pelo menos dois participantes online. O servidor recebe a primeira resposta válida de cada jogador e revela o resultado no encerramento. Após três segundos de classificação, o próximo ciclo começa. A quinta rodada termina no pódio.
 - **Pontos** — acerto vale 500 mais até 500 pela rapidez. Erro ou tempo esgotado vale zero. No multiplayer conta o instante de recebimento no servidor, portanto a latência influencia o resultado.
 - **Idiomas** — use o seletor ou o parâmetro `?lang=` com `pt-BR`, `en`, `es` ou `fr`. Os dois últimos exibem perguntas em inglês com aviso. O convite inclui o idioma e o código da sala.
 

@@ -195,3 +195,38 @@ it("offers solo after four seconds while a slow room can still open", async () =
   mock.rpc.mockResolvedValueOnce({ data: {} });
   view.unmount();
 });
+
+it.each([5, 10, 20, 30])(
+  "locks the %i second room to the server choice",
+  async (seconds) => {
+    const { default: Live } = await import("../src/Live");
+    const code = "ABCDE12345";
+    mock.rpc.mockResolvedValueOnce({
+      data: {
+        version: 4,
+        seconds,
+        code,
+        host: true,
+        players: [{ seat: 1, mine: true, online: true }],
+        expires: new Date(Date.now() + 1800000).toISOString(),
+        now: new Date().toISOString(),
+      },
+    });
+    const view = render(<Live lang="en" exit={() => {}} />);
+    fireEvent.change(screen.getByRole("combobox"), {
+      target: { value: String(seconds) },
+    });
+    fireEvent.click(screen.getByText("Create room"));
+    await screen.findByText(code);
+    expect(mock.rpc).toHaveBeenCalledWith(
+      "arena_play",
+      expect.objectContaining({
+        action: seconds === 5 ? "create" : "create_" + seconds,
+      }),
+    );
+    expect(screen.getByText(seconds + " s")).toBeTruthy();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    mock.rpc.mockResolvedValueOnce({ data: {} });
+    view.unmount();
+  },
+);

@@ -1,6 +1,6 @@
 # Instalação do multiplayer
 
-O projeto de demonstração já recebeu as migrações Q3 e Q4. **Nenhum SQL adicional é necessário para a Q6.** Não reaplique migrações nem carregue perguntas de teste nele.
+O projeto de demonstração já recebeu as migrações Q3 e Q4. Para habilitar tempos configuráveis, aplique [timing.sql](timing.sql) depois da Q4, antes de atualizar a interface. Salas existentes mantêm 5 segundos. Não reaplique migrações nem carregue perguntas de teste nele.
 
 ## Novo projeto Supabase
 

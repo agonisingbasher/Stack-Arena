@@ -10,7 +10,10 @@ export interface Player {
   name: string;
   points: number;
 }
+export const modes = [5, 10, 20, 30] as const;
+export type Seconds = (typeof modes)[number];
 export interface Room {
+  seconds: Seconds;
   code: string;
   hostId: string;
   players: Player[];

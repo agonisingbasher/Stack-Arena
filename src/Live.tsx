@@ -2,7 +2,13 @@ import { ui as displayText, Icon } from "./ui";
 import { invitation, inviteURL, copy } from "./room";
 import { useEffect, useState, useRef } from "react";
 import { createClient } from "@supabase/supabase-js";
-import type { Locale, Options } from "../shared/contracts";
+import {
+  modes,
+  type Seconds,
+  type Locale,
+  type Options,
+} from "../shared/contracts";
+import { Timing } from "./Timing";
 const url =
   import.meta.env.VITE_SUPABASE_URL ??
   "https://zyifekjjkmunsbltsylq.supabase.co";
@@ -20,6 +26,7 @@ const delayNotice = {
   fr: "La connexion à la salle prend du temps. Tu peux patienter ou jouer en solo.",
 };
 type State = {
+  seconds?: Seconds;
   stage?: number;
   next?: string;
   expires: string;
@@ -104,6 +111,7 @@ export default function Live({
 }) {
   const t = words[lang];
   const ui = copy[lang];
+  const [seconds, setSeconds] = useState<Seconds>(5);
   const [pin, setPin] = useState(invitation);
   const [copied, mark] = useState(false);
   const [problem, warn] = useState<number | null>(null);
@@ -147,14 +155,21 @@ export default function Live({
       const previous = current.current;
       const { data, error } = await db
         .rpc("arena_play", {
-          action,
+          action:
+            action === "create" && seconds !== 5 ? "create_" + seconds : action,
           pin: previous?.code ?? pin,
           rid: previous?.round ?? null,
           pick: pick ?? null,
         })
         .abortSignal(AbortSignal.timeout(15000));
       if (ticket !== serial.current) return;
-      if (error || !data || data.version !== 4) {
+      if (
+        error ||
+        !data ||
+        data.version !== 4 ||
+        !modes.includes(data.seconds ?? 5) ||
+        (action === "create" && (data.seconds ?? 5) !== seconds)
+      ) {
         const reason: Record<string, number> = {
           "room full": 4,
           "room expired": 5,
@@ -331,6 +346,13 @@ export default function Live({
           >
             {t[2]}
           </button>
+          <Timing
+            lang={lang}
+            live
+            seconds={seconds}
+            change={setSeconds}
+            disabled={busy}
+          />
           <button disabled={busy} onClick={() => send("create")}>
             {t[0]}
           </button>
@@ -341,6 +363,7 @@ export default function Live({
           <small data-channel={channelState} data-events={events}>
             Realtime · {channelState === "SUBSCRIBED" ? "●" : "○"} {events}
           </small>
+          <Timing lang={lang} seconds={s.seconds ?? 5} />
           {!s.round && (
             <>
               {online < 2 && <p>{displayText[lang].waiting}</p>}

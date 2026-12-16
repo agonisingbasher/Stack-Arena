@@ -59,3 +59,29 @@ for (const l of ["pt-BR", "en", "es", "fr"] as const)
     fireEvent.click(screen.getByText(t[15]));
     expect(screen.getByText(t[1])).toBeTruthy();
   });
+
+for (const seconds of [5, 10, 20, 30])
+  it("solo deadline and half-time score " + seconds, () => {
+    vi.useFakeTimers();
+    history.replaceState(null, "", "/?lang=en");
+    const { container } = render(<App />);
+    const select = screen.getByRole("combobox") as HTMLSelectElement;
+    expect(select.value).toBe("5");
+    fireEvent.change(select, { target: { value: String(seconds) } });
+    fireEvent.click(screen.getByText("Play now →"));
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.getByRole("progressbar").getAttribute("max")).toBe(
+      String(seconds * 1000),
+    );
+    act(() => vi.advanceTimersByTime(seconds * 500));
+    const q = questions("en").find(
+      (x) => x.text === screen.getByRole("heading").textContent,
+    )!;
+    fireEvent.click(container.querySelectorAll(".grid button")[q.correct]);
+    expect(screen.getByRole("status").textContent).toContain("+750");
+    act(() => vi.advanceTimersByTime(3200));
+    act(() => vi.advanceTimersByTime(seconds * 1000 - 50));
+    expect(screen.getByRole("progressbar")).toBeTruthy();
+    act(() => vi.advanceTimersByTime(50));
+    expect(screen.getByRole("status").textContent).toContain(labels.en[11]);
+  });

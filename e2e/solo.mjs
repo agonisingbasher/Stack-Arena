@@ -42,6 +42,9 @@ async function run([width, height, lang]) {
   await p.goto("http://127.0.0.1:4174/Stack-Arena/?lang=" + lang);
   await p.locator("h1").waitFor();
   await p.evaluate(() => document.fonts.ready);
+  const seconds = { 375: 10, 320: 30, 390: 20 }[width] ?? 5;
+  assert.equal(await p.locator("select").inputValue(), "5");
+  await p.locator("select").selectOption(String(seconds));
   await shot("home");
   await p.locator(".help").focus();
   await p.keyboard.press("Enter");
@@ -62,6 +65,8 @@ async function run([width, height, lang]) {
   await p.context().setOffline(false);
   await p.locator(".actions button").last().click();
   await p.locator(".entry").waitFor();
+  assert.equal(await p.locator(".entry select").inputValue(), "5");
+  await p.locator(".entry select").selectOption(String(seconds));
   await shot("live");
   await p.context().setOffline(true);
   await p.locator(".entry button").last().click();
@@ -72,6 +77,10 @@ async function run([width, height, lang]) {
   for (let i = 0; i < 5; i++) {
     const buttons = p.locator(".grid button");
     await buttons.first().waitFor();
+    assert.equal(
+      await p.locator("progress").getAttribute("max"),
+      String(seconds * 1000),
+    );
     const prompt = await p.locator("h2").innerText();
     seen.add(prompt);
     const q = questions(lang).find((item) => item.text === prompt);
@@ -87,7 +96,7 @@ async function run([width, height, lang]) {
   await shot("podium");
   assert.match(await p.locator(".podium small").innerText(), /4\/5/);
   assert.deepEqual(errors, []);
-  console.log(width, lang, await p.locator("li").allInnerTexts());
+  console.log(width, lang, seconds, await p.locator("li").allInnerTexts());
   await p.close();
 }
 try {

@@ -1,7 +1,7 @@
 import type { Locale } from "../shared/contracts";
 export const ui = {
   "pt-BR": {
-    speed: "5 s por pergunta",
+    speed: "s por pergunta",
     count: "5 rodadas",
     detail:
       "Acerte rápido e dispute o primeiro lugar no quiz de arquitetura de sistemas.",
@@ -23,7 +23,7 @@ export const ui = {
     title: "Quiz de tecnologia",
   },
   en: {
-    speed: "5 s per question",
+    speed: "s per question",
     count: "5 rounds",
     detail:
       "Answer fast and compete for first place in a system architecture quiz.",
@@ -44,7 +44,7 @@ export const ui = {
     title: "Tech quiz",
   },
   es: {
-    speed: "5 s por pregunta",
+    speed: "s por pregunta",
     count: "5 rondas",
     detail:
       "Responde rápido y compite por el primer puesto en el quiz de arquitectura de sistemas.",
@@ -65,7 +65,7 @@ export const ui = {
     title: "Quiz de tecnología",
   },
   fr: {
-    speed: "5 s par question",
+    speed: "s par question",
     count: "5 manches",
     detail:
       "Réponds vite et vise la première place au quiz d’architecture des systèmes.",
