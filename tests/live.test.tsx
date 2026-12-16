@@ -47,6 +47,8 @@ it("guest: join, answer, close without host, remove subscription", async () => {
   vi.useFakeTimers();
   const code = "ABCDE12345";
   const state = {
+    version: 4,
+    expires: new Date(Date.now() + 1800000).toISOString(),
     code,
     host: false,
     players: [
@@ -58,6 +60,7 @@ it("guest: join, answer, close without host, remove subscription", async () => {
   const round = {
     ...state,
     round: "r",
+    stage: 5,
     opens: state.now,
     deadline: new Date(Date.now() + 5000).toISOString(),
     en: "Test",
@@ -102,4 +105,31 @@ it("guest: join, answer, close without host, remove subscription", async () => {
   expect(screen.getByText(/✓ B/)).toBeTruthy();
   ui.unmount();
   expect(mock.removeChannel).toHaveBeenCalled();
+});
+
+it("handles a failed request and offers a direct solo action", async () => {
+  vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_mock");
+  mock.rpc.mockRejectedValueOnce(new Error("offline"));
+  const { default: Live } = await import("../src/Live");
+  const solo = vi.fn();
+  render(<Live lang="pt-BR" exit={() => {}} solo={solo} />);
+  fireEvent.click(screen.getByText("Criar sala"));
+  await screen.findByRole("alert");
+  fireEvent.click(screen.getByText("Jogar solo →"));
+  expect(solo).toHaveBeenCalledOnce();
+});
+it("shows an expired invitation and permits exit", async () => {
+  vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_mock");
+  history.replaceState(null, "", "/Stack-Arena/?room=ABCDE12345&lang=fr");
+  mock.rpc.mockResolvedValueOnce({ error: { message: "room expired" } });
+  const { default: Live } = await import("../src/Live");
+  render(<Live lang="fr" exit={() => {}} />);
+  expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe(
+    "ABCDE12345",
+  );
+  fireEvent.click(screen.getByText("Rejoindre"));
+  expect((await screen.findByRole("alert")).textContent).toContain(
+    "Salle expirée",
+  );
+  history.replaceState(null, "", "/");
 });

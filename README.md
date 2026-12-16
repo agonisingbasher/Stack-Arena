@@ -1,6 +1,6 @@
 # Stack Arena
 
-Quiz de arquitetura de sistemas do Felipe Alexandre. A Q3 acrescenta uma sala de prova com uma rodada ao solo independente contra três bots. Consulte [a instalação](server/README.md).
+Quiz de arquitetura de sistemas do Felipe Alexandre. A Q4 oferece partidas de cinco rodadas para duas a seis pessoas e um modo solo independente contra três bots. Consulte [a instalação](server/README.md).
 
 ## Desenvolvimento
 
@@ -20,9 +20,9 @@ Cada partida sorteia cinco questões diferentes. A janela de resposta é de 5.00
 
 - `src/solo/bank.ts` contém dez perguntas locais provisórias em português e inglês para revisão editorial. O gabarito solo é público por definição.
 - `shared/contracts.ts` define as mensagens de sala. O cliente só envia rodada e alternativa. O gabarito não faz parte da pergunta pública.
-- `shared/scoring.json` é a tabela comum para TypeScript e, SQL. Colunas em ordem: acerto (null se ausente), milissegundos decorridos, tentativa já registrada, pontos esperados (null significa rejeitar sem alterar o total).
-- `server/` contém as funções e os testes da Q3. Questões multiplayer inéditas e respostas ficam em armazenamento privado, fora do repositório e do cliente. O servidor determina tempo e pontos e revela a resposta só depois do fechamento idempotente.
+- `shared/scoring.json` é a tabela comum para TypeScript e SQL. Colunas em ordem: acerto (null se ausente), milissegundos decorridos, tentativa já registrada, pontos esperados (null significa rejeitar sem alterar o total).
+- `server/` contém as funções e os testes da Q4. Questões multiplayer inéditas e respostas ficam em armazenamento privado, fora do repositório e do cliente. O servidor determina tempo e pontos e revela a resposta só depois do fechamento idempotente.
 
 ## Próximo passo
 
-Validar uma rodada entre dois participantes com RLS, concorrência e saída do anfitrião. A troca do SETLIST na vitrine depende da validação das salas reais e de aprovação final.
+Validar as cinco rodadas no Supabase hospedado após instalar a migração privada. A troca do SETLIST na vitrine depende da validação das salas reais e de aprovação final.

@@ -1,3 +1,4 @@
+import { invitation, inviteURL, copy } from "./room";
 import { useEffect, useState, useRef } from "react";
 import { createClient } from "@supabase/supabase-js";
 import type { Locale, Options } from "../shared/contracts";
@@ -9,9 +10,13 @@ const db = /^sb_publishable_[\w-]+$/.test(key)
   ? createClient(url, key, { auth: { storage: window.sessionStorage } })
   : null;
 type State = {
+  stage?: number;
+  next?: string;
+  expires: string;
+  version: number;
   code: string;
   host: boolean;
-  players: { seat: number; mine: boolean; points?: number }[];
+  players: { seat: number; online: boolean; mine: boolean; points?: number }[];
   round?: string;
   opens?: string;
   deadline?: string;
@@ -81,12 +86,17 @@ type Action = "create" | "join" | "start" | "answer" | "read" | "close";
 export default function Live({
   lang,
   exit,
+  solo,
 }: {
   lang: Locale;
   exit: () => void;
+  solo?: () => void;
 }) {
   const t = words[lang];
-  const [pin, setPin] = useState("");
+  const ui = copy[lang];
+  const [pin, setPin] = useState(invitation);
+  const [copied, mark] = useState(false);
+  const [problem, warn] = useState<number | null>(null);
   const [s, set] = useState<State>();
   const [error, fail] = useState(false);
   const [channelState, report] = useState("CONNECTING");
@@ -124,7 +134,18 @@ export default function Live({
         })
         .abortSignal(AbortSignal.timeout(15000));
       if (ticket !== serial.current) return;
-      if (error || !data) throw error;
+      if (error || !data || data.version !== 4) {
+        const reason: Record<string, number> = {
+          "room full": 4,
+          "room expired": 5,
+          "already started": 6,
+          "try again later": 13,
+          "cannot start": 14,
+        };
+        warn(reason[error?.message ?? ""] ?? null);
+        throw error;
+      }
+      warn(null);
       offset.current = Date.parse(data.now) - performance.now();
       current.current = data;
       tick(Date.parse(data.now));
@@ -138,15 +159,29 @@ export default function Live({
     }
   }
   const code = s?.code;
+  const final = !!s?.closed && s.stage === 5;
+  const expired = problem === 5 && !!code;
+  useEffect(
+    () => () => {
+      const room = current.current;
+      if (db && room && !room.round)
+        void db
+          .rpc("arena_play", { action: "leave", pin: room.code })
+          .then(() => {});
+    },
+    [],
+  );
   useEffect(() => {
-    if (!code || !db || s?.closed) return;
+    if (!code || !db || final || expired) return;
     const client = db;
     const sync = () => {
       const r = current.current;
-      if (!r || r.closed) return;
+      if (!r || (r.closed && !r.next)) return;
       const clock = performance.now() + offset.current;
       void send(
-        r.deadline && clock >= Date.parse(r.deadline) ? "close" : "read",
+        (r.next || r.deadline) && clock >= Date.parse(r.next || r.deadline!)
+          ? "close"
+          : "read",
       );
     };
     let live = true;
@@ -168,6 +203,23 @@ export default function Live({
       .subscribe((status) => {
         if (live) report(status);
       });
+    return () => {
+      live = false;
+      void client.removeChannel(channel);
+    };
+  }, [code, final, expired]);
+  useEffect(() => {
+    if (!code || !db || final || expired) return;
+    const sync = () => {
+      const r = current.current;
+      if (!r || (r.closed && !r.next)) return;
+      const edge = r.next || r.deadline;
+      void send(
+        edge && performance.now() + offset.current >= Date.parse(edge)
+          ? "close"
+          : "read",
+      );
+    };
     // Realtime only wakes the client. Read authoritative state on timer boundaries
     // and periodically in case of a missed event.
     const poll = setInterval(sync, s?.round ? 1000 : 2000);
@@ -175,7 +227,8 @@ export default function Live({
       () => tick(performance.now() + offset.current),
       100,
     );
-    const timers = [s?.opens, s?.deadline].map((at) =>
+    const timers = s?.closed ? [s?.next] : [s?.opens, s?.deadline];
+    const scheduled = timers.map((at) =>
       at
         ? setTimeout(
             sync,
@@ -187,100 +240,166 @@ export default function Live({
         : undefined,
     );
     return () => {
-      live = false;
-      timers.forEach(clearTimeout);
+      scheduled.forEach(clearTimeout);
       clearInterval(clock);
       clearInterval(poll);
-      void client.removeChannel(channel);
     };
-  }, [code, s?.round, s?.closed]);
+  }, [code, s?.round, s?.closed, expired, final]);
   const left = s?.deadline
     ? Math.ceil((Date.parse(s.deadline) - now) / 1000)
     : 0;
+  const link = code ? inviteURL(code, lang) : "";
+  const online = s?.players.filter((p) => p.online).length ?? 0;
+  const ranking = !!s?.closed;
+  const remaining = (iso: string) =>
+    Math.max(0, Math.ceil((Date.parse(iso) - now) / 1000));
   return (
-    <section>
+    <section className="arena">
       <div className="row">
-        <small>Stack Arena / Q3</small>
+        <small>
+          Stack Arena / {s?.stage ? ui[8] + " " + s.stage + "/5" : t[1]}
+        </small>
         <button onClick={exit}>{t[9]}</button>
       </div>
-      {(!db || error) && <p role="alert">{t[8]}</p>}
+      {(!db || error) && (
+        <div role="alert">
+          <p>{problem !== null ? ui[problem] : t[8]}</p>
+          <button onClick={solo ?? exit} className="primary">
+            {ui[7]} →
+          </button>
+        </div>
+      )}
       {!s && db && (
-        <>
+        <div className="entry">
+          <label>
+            {t[1]}{" "}
+            <input
+              autoComplete="off"
+              maxLength={10}
+              value={pin}
+              onChange={(e) => setPin(e.target.value.trim().toUpperCase())}
+            />
+          </label>
           <button
             className="primary"
-            disabled={busy}
-            onClick={() => send("create")}
+            disabled={busy || !/^[A-F0-9]{10}$/.test(pin)}
+            onClick={() => send("join")}
           >
+            {t[2]}
+          </button>
+          <button disabled={busy} onClick={() => send("create")}>
             {t[0]}
           </button>
-          <p>
-            <label>
-              {t[1]}{" "}
-              <input
-                maxLength={10}
-                autoComplete="off"
-                value={pin}
-                onChange={(e) => setPin(e.target.value.trim().toUpperCase())}
-              />
-            </label>
-            <button
-              disabled={busy || !/^([A-F0-9]{10})$/.test(pin)}
-              onClick={() => send("join")}
-            >
-              {t[2]}
-            </button>
-          </p>
-        </>
+        </div>
       )}
-      {s && (
+      {s && !expired && (
         <>
-          <h2>{s.closed ? t[7] : s.code}</h2>
           <small data-channel={channelState} data-events={events}>
             Realtime · {channelState === "SUBSCRIBED" ? "●" : "○"} {events}
           </small>
-          <ol>
-            {s.players.map((p) => (
-              <li key={p.seat} className="row">
-                Dev-{p.seat} {p.mine ? "· " + t[5] : ""}{" "}
-                {p.points !== undefined && <strong>{p.points} pts</strong>}
-              </li>
-            ))}
-          </ol>
-          {!s.round && s.host ? (
-            <button
-              className="primary"
-              disabled={busy || s.players.length < 2}
-              onClick={() => send("start")}
-            >
-              {t[3]}
-            </button>
-          ) : null}
-          {!s.options ? (
-            <p>{t[4]}…</p>
-          ) : (
+          {!s.round && (
             <>
-              {["fr", "es"].includes(lang) && <small>{t[10]}</small>}
-              <h2 lang={lang === "pt-BR" ? lang : "en"}>
-                {lang === "pt-BR" ? s.pt : s.en}
-              </h2>
-              {!s.closed && (
-                <p>
-                  {s.answered ? t[6] : ""} {Math.max(0, left)} s
-                </p>
-              )}
-              <div className="grid">
-                {s.options.map((o, i) => (
-                  <button
-                    key={i}
-                    className={s.closed && s.correct === i ? "right" : ""}
-                    disabled={busy || s.answered || !!s.closed || left <= 0}
-                    onClick={() => send("answer", i)}
-                  >
-                    {s.closed && s.correct === i ? "✓ " : ""}
-                    {o}
-                  </button>
-                ))}
+              <h2 data-code={code}>{code}</h2>
+              <div className="row">
+                <input
+                  readOnly
+                  aria-label={ui[15]}
+                  value={link}
+                  onFocus={(e) => e.target.select()}
+                />
+                <button
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(link);
+                      mark(true);
+                    } catch {
+                      document
+                        .querySelector<HTMLInputElement>(".arena input")
+                        ?.focus();
+                    }
+                  }}
+                >
+                  {copied ? ui[1] : ui[0]}
+                </button>
               </div>
+              <div className="row">
+                <strong>
+                  {online}/6 · {ui[2]}
+                </strong>
+                <span>
+                  {ui[16]} {Math.ceil(remaining(s.expires) / 60)} min
+                </span>
+              </div>
+            </>
+          )}
+          {ranking && <h2 aria-live="polite">{final ? ui[11] : ui[9]}</h2>}
+          {(!s.round || ranking) && (
+            <ol data-ranking={ranking ? "yes" : "no"}>
+              {s.players.map((p, i) => (
+                <li
+                  className={"row " + (final && i < 3 ? "medal m" + i : "")}
+                  key={p.seat}
+                >
+                  <span>
+                    {ranking ? i + 1 + ". " : ""}Dev-{p.seat}
+                    {p.mine ? " · " + t[5] : ""}
+                    {!s.round && p.seat === 1 ? " · " + ui[12] : ""}
+                  </span>
+                  {ranking ? (
+                    <strong>{p.points} pts</strong>
+                  ) : (
+                    <span>{p.online ? "● " + ui[2] : "○ " + ui[3]}</span>
+                  )}
+                </li>
+              ))}
+            </ol>
+          )}
+          {!s.round &&
+            (s.host ? (
+              <button
+                className="primary"
+                disabled={busy || online < 2}
+                onClick={() => send("start")}
+              >
+                {t[3]}
+              </button>
+            ) : (
+              <p>{t[4]}…</p>
+            ))}
+          {s.round && !s.options && <p>{t[4]}…</p>}
+          {s.options && (
+            <>
+              {s.next && (
+                <strong>
+                  {ui[10]} {remaining(s.next)} s
+                </strong>
+              )}
+              {ranking ? (
+                <p className="answer" lang={lang === "pt-BR" ? lang : "en"}>
+                  {s.correct !== undefined && <>✓ {s.options[s.correct]}</>}
+                </p>
+              ) : (
+                <>
+                  {["fr", "es"].includes(lang) && <p>{t[10]}</p>}
+                  <h2 lang={lang === "pt-BR" ? lang : "en"}>
+                    {lang === "pt-BR" ? s.pt : s.en}
+                  </h2>
+                  <p role="status">
+                    {s.answered ? t[6] : ""} {Math.max(0, left)} s
+                  </p>
+                  <div key={s.round} className="grid">
+                    {s.options.map((o, i) => (
+                      <button
+                        key={i}
+                        disabled={busy || s.answered || left <= 0}
+                        onClick={() => send("answer", i)}
+                      >
+                        {o}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
             </>
           )}
         </>

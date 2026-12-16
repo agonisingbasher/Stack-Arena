@@ -1,24 +1,24 @@
-// Opt-in integration test. Creates two anonymous users and two short-lived rooms.
+// Opt-in: uses real Supabase anonymous sessions. Never log payloads, answers or tokens.
 import { chromium } from "playwright";
 import { preview } from "vite";
 import assert from "node:assert/strict";
-import { setTimeout as delay } from "node:timers/promises";
 const server = await preview({
   preview: { host: "127.0.0.1", port: 4173, strictPort: true },
 });
-const browsers = [];
-const streams = [[], []];
-const failures = new Set();
-const numbers = async (p) =>
-  Number(await p.locator("[data-events]").getAttribute("data-events"));
+const browsers = [],
+  failures = new Set();
 const button = (p, name) => p.getByRole("button", { name, exact: true });
+const eventCount = async (p) =>
+  Number(await p.locator("[data-events]").getAttribute("data-events"));
 async function open(i) {
   const browser = await chromium.launch({
     executablePath: process.env.ARENA_CHROME || undefined,
     headless: !process.env.HEADED,
   });
   browsers.push(browser);
-  const p = await browser.newPage();
+  const p = await browser.newPage({
+    viewport: { width: i ? 375 : 1280, height: 850 },
+  });
   p.setDefaultTimeout(35000);
   p.on("response", async (res) => {
     if (
@@ -27,114 +27,122 @@ async function open(i) {
     )
       return;
     try {
-      const data = await res.json();
       if (!res.ok()) {
-        if (data.message === "question missing") console.error("SEED REQUIRED");
-        else console.error("RPC", res.status());
+        failures.add("RPC error " + res.status());
         return;
       }
+      const v = await res.json();
       if (
-        !data.closed &&
-        (data.correct !== undefined ||
-          data.players.some((x) => x.points !== undefined))
+        v.players &&
+        !v.closed &&
+        (v.correct !== undefined ||
+          v.players.some((x) => x.points !== undefined))
       )
         failures.add("premature reveal");
-      streams[i].push(data);
     } catch {
-      failures.add("unreadable RPC");
+      if (!p.isClosed()) failures.add("unreadable RPC");
     }
   });
-  await p.goto("http://127.0.0.1:4173/Stack-Arena/?lang=pt-BR");
-  await p.getByRole("button", { name: /Salas ao vivo/ }).click();
   return p;
 }
-async function lobby(a, b) {
+async function connected(p) {
+  await p.locator('[data-channel="SUBSCRIBED"]').waitFor();
+}
+async function match(a, b, leave) {
+  await a.goto("http://127.0.0.1:4173/Stack-Arena/?lang=pt-BR");
+  await a.getByRole("button", { name: /Salas ao vivo/ }).click();
   await button(a, "Criar sala").click();
-  const code = await a.locator("h2").innerText();
-  assert.match(code, /^[0-9A-F]{10}$/);
-  await a.locator('[data-channel="SUBSCRIBED"]').waitFor();
-  await b.getByRole("textbox").fill(code);
+  const code = await a.locator("[data-code]").innerText();
+  const link = await a.getByLabel("Convite").inputValue();
+  assert.equal(new URL(link).searchParams.get("room"), code);
+  await connected(a);
+  await b.goto(link);
+  assert.equal(await b.getByRole("textbox").inputValue(), code);
   await button(b, "Entrar").click();
   await Promise.all([a, b].map((p) => p.locator("ol li").nth(1).waitFor()));
-  await b.locator('[data-channel="SUBSCRIBED"]').waitFor();
-  console.log("Two players connected. Host received UPDATE:", await numbers(a));
-  if ((await numbers(a)) === 0) failures.add("no host Realtime UPDATE on join");
-  const before = await numbers(b);
-  const started = a.waitForResponse(
-    (r) =>
-      new URL(r.url()).pathname.endsWith("/rpc/arena_play") &&
-      r.request().method() === "POST" &&
-      r.request().postDataJSON().action === "start",
-  );
+  await connected(b);
+  assert((await eventCount(a)) > 0, "no Realtime join");
+  const before = await eventCount(b);
   await button(a, "Iniciar").click();
-  const response = await started;
-  if (!response.ok())
-    throw Error(
-      (await response.json()).message === "question missing"
-        ? "SEED REQUIRED"
-        : "Start RPC failed",
+  const questions = new Set();
+  let scores = [0, 0];
+  for (let stage = 1; stage <= 5; stage++) {
+    const pages = leave && stage > 1 ? [b] : [a, b];
+    await Promise.all(
+      pages.map((p) =>
+        p.locator(".grid button").first().waitFor({ timeout: 13000 }),
+      ),
     );
-
-  await b.locator(".grid button").first().waitFor();
-  if ((await numbers(b)) <= before)
-    failures.add("no guest Realtime UPDATE on start");
+    const text = await b.locator("h2").innerText();
+    assert(!questions.has(text), "repeated prompt");
+    questions.add(text);
+    if (stage === 1)
+      assert((await eventCount(b)) > before, "no Realtime start");
+    if (pages.length === 2)
+      assert.equal((await a.locator("h2").innerText()) === text, true);
+    if (leave && stage === 1) await a.context().browser().close();
+    const active = leave ? [b] : pages;
+    await Promise.all(
+      active.map((p, i) =>
+        p
+          .locator(".grid button")
+          .nth((i + stage) % 4)
+          .click(),
+      ),
+    );
+    await Promise.all(
+      active.map((p) =>
+        p
+          .getByText("Resposta enviada", { exact: false })
+          .waitFor({ timeout: 5000 }),
+      ),
+    );
+    const title = stage === 5 ? "Pódio" : "Classificação";
+    await Promise.all(
+      active.map((p) =>
+        p
+          .getByRole("heading", { name: title, exact: true })
+          .waitFor({ timeout: 11000 }),
+      ),
+    );
+    const rankings = await Promise.all(
+      active.map(async (p) => {
+        assert.equal(
+          await p.evaluate(
+            () => document.documentElement.scrollWidth - innerWidth,
+          ),
+          0,
+        );
+        return p
+          .locator("ol li")
+          .evaluateAll((rows) =>
+            rows.map((row) => [
+              Number(
+                row.querySelector("span").textContent.match(/Dev-(\d+)/)[1],
+              ),
+              parseInt(row.querySelector("strong").textContent, 10),
+            ]),
+          );
+      }),
+    );
+    assert.deepEqual(rankings[0], rankings.at(-1));
+    const board = rankings[0];
+    assert.equal(board.length, 2);
+    assert(board[0][1] >= board[1][1]);
+    for (const [seat, total] of board) {
+      const delta = total - scores[seat - 1];
+      assert(delta === 0 || (delta >= 500 && delta <= 1000));
+      scores[seat - 1] = total;
+    }
+    console.log("Stage", stage, "points by seat", scores);
+  }
 }
 try {
   const [a, b] = await Promise.all([open(0), open(1)]);
-  await lobby(a, b);
-  await Promise.all(
-    [a, b].map((p, i) => p.locator(".grid button").nth(i).click()),
-  );
-  await Promise.all(
-    [a, b].map((p) => p.getByText("Resultado", { exact: true }).waitFor()),
-  );
-  const [x, y] = streams.map((list) => list.at(-1));
-  assert(
-    x.closed &&
-      x.closed === y.closed &&
-      x.round === y.round &&
-      x.deadline === y.deadline,
-  );
-  assert.deepEqual(x.options, y.options);
-  assert.deepEqual(
-    x.players.map((p) => p.points),
-    y.players.map((p) => p.points),
-  );
-  for (const list of streams) assert(list.some((v) => v.answered && !v.closed));
-  for (const p of x.players)
-    assert(
-      p.seat - 1 === x.correct
-        ? p.points >= 500 && p.points <= 1000
-        : p.points === 0,
-    );
-  console.log("Both answers, matching results and reveal confirmed");
-  await delay(10500);
-  for (const p of [a, b]) {
-    await button(p, "Sair").click();
-    await p.getByRole("button", { name: /Salas ao vivo/ }).click();
-  }
-  await lobby(a, b);
-  await a.context().browser().close();
-  // This test uses one private demo question. Only reuse its index after reveal.
-  await b.locator(".grid button").nth(y.correct).click();
-  await b.getByText("Resultado", { exact: true }).waitFor();
-  const last = streams[1].at(-1);
-  assert(
-    last.closed &&
-      last.round !== y.round &&
-      last.players.find((p) => p.mine).points >= 500,
-  );
-  console.log("Guest closed and scored after host browser exited");
+  await match(a, b, false);
+  await match(a, b, true);
   assert.deepEqual([...failures], []);
-  console.log("Realtime and hidden answers confirmed");
-} catch (e) {
-  console.error(
-    "Hosted validation incomplete:",
-    e.name,
-    e.message.split("\n")[0].slice(0, 120),
-    [...failures],
-  );
-  process.exitCode = 1;
+  console.log("Two five-round matches passed, including host exit");
 } finally {
   await Promise.all(browsers.map((b) => b.close()));
   await server.close();

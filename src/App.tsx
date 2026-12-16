@@ -1,3 +1,4 @@
+import { invitation } from "./room";
 import { lazy, Suspense } from "react";
 const Live = lazy(() => import("./Live"));
 import { useState, useEffect, useRef } from "react";
@@ -47,7 +48,7 @@ function ArenaArt() {
 export default function App() {
   const [lang, setLang] = useState(locale);
   const [page, show] = useState<"live" | "home" | "rules" | "game" | "end">(
-    "home",
+    () => (invitation() ? "live" : "home"),
   );
   const [ids, setIds] = useState<number[]>([]);
   const [round, setRound] = useState(0);
@@ -71,8 +72,9 @@ export default function App() {
     document.documentElement.lang = lang;
     const u = new URL(location.href);
     u.searchParams.set("lang", lang);
+    if (page !== "live") u.searchParams.delete("room");
     history.replaceState(null, "", u);
-  }, [lang]);
+  }, [lang, page]);
   function play() {
     name("Dev-" + Math.floor(100 + Math.random() * 900));
     setIds(draw());
@@ -148,7 +150,7 @@ export default function App() {
       <main>
         {page === "live" && (
           <Suspense fallback={<p>…</p>}>
-            <Live lang={lang} exit={() => show("home")} />
+            <Live solo={play} lang={lang} exit={() => show("home")} />
           </Suspense>
         )}
         {page === "home" && (
@@ -248,7 +250,7 @@ export default function App() {
           </section>
         )}
       </main>
-      <footer>Stack Arena · Q3</footer>
+      <footer>Stack Arena · Q4</footer>
     </div>
   );
 }

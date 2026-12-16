@@ -1,25 +1,16 @@
-# Q3 — prova de uma rodada
+# Q4 — cinco rodadas
 
-Use o projeto Supabase Stack Arena em São Paulo. A migração pressupõe um projeto sem tabelas homônimas e com a publicação supabase_realtime. Ela falha por inteiro se houver conflito. Não exponha o esquema arena pela API.
+## Instalação no projeto da Q3
 
-1. No painel, abra Authentication → Sign In / Providers e habilite Anonymous Sign-Ins. Salve. Para uma abertura pública posterior, configure proteção contra abuso e limpeza de dados.
-2. O projeto hospedado já recebeu server/q3.sql. No SQL Editor, execute apenas o arquivo privado Stack-Arena-Q3-seed.sql. Ele inclui uma pergunta se ainda não há gabaritos. Confira perguntas_prontas = 1. Não publique esse arquivo. Para uma instalação nova, instale primeiro o esquema público de server/q3.sql uma única vez.
-3. A URL e a chave publicável já estão configuradas em src/Live.tsx. A variável VITE_SUPABASE_PUBLISHABLE_KEY é opcional para rotação. Nunca coloque uma chave administrativa no Vite.
-4. Na branch Q3, use Node 24, `npm ci` e `npm run dev`. Abra /Stack-Arena/?lang=pt-BR em dois navegadores ou perfis independentes. O cliente cria uma sessão anônima ao criar ou entrar em uma sala. Uma aba duplicada pode copiar a sessão.
-5. Crie a sala em A, digite o código em B e inicie em A. Há 2 segundos de preparação e 5 segundos de resposta. Confirme pergunta e prazo iguais. Responda em ambos. Confira que antes do fechamento não há pontos nem gabarito nas respostas da RPC. Compare os resultados nos dois navegadores.
-6. Após 10 segundos desde a criação, repita com outra sala. Feche A após iniciar. B deve conseguir responder e obter o resultado. A saída no lobby não transfere o anfitrião. Salas expiram logicamente após 30 minutos, sem remoção física nesta etapa.
+O projeto hospedado já possui o esquema da Q3 e uma pergunta. No SQL Editor do projeto, execute **uma única vez** o arquivo privado Stack-Arena-Q4.sql entregue ao proprietário. Ele contém a migração de server/q4.sql e nove perguntas privadas de demonstração. Não execute o script público separadamente. Confira perguntas_prontas = 10 se o projeto começou com a pergunta da Q3. Faça a migração sem partidas em andamento, pois a RPC é compartilhada pelas duas versões.
 
-## Arquitetura e testes
+O script preserva registros da Q3 como rodadas terminais. Em caso de erro na transação, não repita a instalação da Q3. Confira primeiro se a migração já foi executada. Mantenha o esquema arena fora da Data API. Não publique o arquivo privado, chaves administrativas ou senhas.
 
-O cliente escuta apenas mudanças nos metadados de public.rooms. A política de leitura exige participação. O evento dispara uma leitura da RPC. Leituras periódicas cobrem notificações perdidas. Para comprovar Realtime, confira também a inscrição e o evento UPDATE no WebSocket. O jogador não informa identidade, horário, acerto ou pontuação. A primeira tentativa válida vence. O fechamento trava a sala e grava o resultado uma única vez. Qualquer participante pode solicitá-lo após o prazo. Se todos saírem, não há processo em segundo plano.
+A autenticação anônima e a publicação de public.rooms no supabase_realtime devem permanecer ativas. A chave publicável está no cliente. VITE_SUPABASE_PUBLISHABLE_KEY permite rotação.
 
-`npm test` usa uma simulação do transporte. `npm run test:sql` exige PostgreSQL local descartável com wal_level=logical, usuário postgres, porta TEST_PORT (padrão 54542), conexão local sem senha e privilégios para criar banco e papéis. Nunca use em produção. O teste cria e remove um banco isolado, cria os papéis anon e authenticated no cluster se ausentes e simula auth.uid() por conexão. A tabela de referência é shared/scoring.json. Não é uma validação do serviço hospedado.
+## Prova no projeto hospedado
 
-O banco multiplayer não importa src/solo. A questão da prova é descartável. Partidas com múltiplas rodadas, limpeza automática e recuperação de sessão não fazem parte desta prova.
-
-## Prova automatizada hospedada
-
-Com Node 24 e a branch codex/q3-stack-arena, execute:
+Com Node 24 na branch codex/q4-stack-arena, execute:
 
 ```sh
 npm ci
@@ -27,8 +18,18 @@ npx playwright install chromium
 npm run test:hosted
 ```
 
-Este teste é voluntário e usa o projeto real. Cada execução cria duas sessões anônimas e até duas salas. Para acompanhar as janelas, defina HEADED=1. A porta local 4173 deve estar livre e a rede deve aceitar WebSockets. Não há login de administrador.
+O teste cria duas sessões anônimas e duas salas no projeto real. Precisa da porta 4173 e de WebSockets. O primeiro navegador usa largura 1280 e o convidado usa 375. Verifica a inscrição e os eventos Realtime, convite, cinco perguntas distintas, placares iguais, pódio, ausência de revelação antecipada e outra partida em que o anfitrião fecha o navegador na primeira pergunta. Não registre tokens ou respostas.
 
-O indicador Realtime mostra um círculo cheio quando inscrito e conta somente eventos recebidos, sem incluir consultas periódicas. O teste exige inscrição dos dois participantes e evento de início no convidado. Verifica também que os resultados são iguais, que não há pontos ou gabarito antes do encerramento e que o convidado termina a segunda partida após o fechamento do navegador anfitrião. O teste pressupõe uma única pergunta de prova. Não registra o gabarito nem os tokens.
+Para o teste manual, execute npm run dev. Abra a URL do Vite em dois perfis distintos. Em A, crie a sala e copie o convite. Em B, abra o link e confirme a entrada. Outra opção é digitar o código. Para dispositivos diferentes, use um endereço acessível pelos dois. O link não concede acesso automático. Se o navegador não permitir copiar, selecione o convite no campo. O contador Realtime registra somente eventos recebidos. A leitura periódica também sincroniza quando um evento se perde.
 
-Se a entrada funcionar mas o círculo continuar vazio, inspecione a conexão WebSocket e confirme que public.rooms pertence à publicação supabase_realtime. O estado obtido por consultas HTTP periódicas, sozinho, não comprova o recebimento de eventos.
+## Regras
+
+- Até seis lugares, no mínimo dois presentes para iniciar. A presença usa o horário da última consulta de cada sessão no servidor. Uma ausência de 15 segundos muda o estado e após 30 segundos a vaga é liberada no lobby. A saída explícita do anfitrião no lobby expira a sala. Uma saída durante o jogo não transfere a função de anfitrião nem interrompe as demais sessões.
+- Uma sala expira logicamente após 30 minutos. O início da partida reinicia esse prazo. Os registros permanecem no banco. Não há exclusão física automática.
+- Cada pergunta recebe uma janela de cinco segundos no servidor. Há três segundos de classificação após o fechamento e uma preparação curta antes da pergunta seguinte. Qualquer participante pode solicitar o fechamento ou avanço. Se todos saírem, não há processo em segundo plano.
+- A RPC serializa por sala, usa uma tentativa por jogador e rodada, não repete perguntas e desempata pela ordem de entrada. Antes do encerramento, os pontos e a resposta correta não são enviados. O cliente não calcula o placar multiplayer.
+- Perguntas e gabaritos ficam fora do Git. As alternativas são neutras nos dois idiomas. As perguntas em espanhol e francês usam inglês com aviso visível.
+
+## Testes locais
+
+npm test roda os testes da interface e do solo. npm run test:sql usa um PostgreSQL local descartável com wal_level=logical, usuário postgres, porta TEST_PORT (54542 por padrão) e conexão local sem senha. Nunca use em produção. O teste cria e remove um banco isolado, cria os papéis anon e authenticated no cluster se ausentes e simula auth.uid() por conexão. Aplica primeiro a Q3 e depois a Q4, com dados sintéticos.

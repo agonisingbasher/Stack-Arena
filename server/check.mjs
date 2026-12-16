@@ -133,6 +133,95 @@ try {
   const done = await b.rpc("close", room.code, second.round);
   assert(done.closed && done.players.every((p) => p.points === 0));
   console.log("Guest closed after host disconnected");
+  await owner.query(file("./q4.sql"));
+  assert.equal((await b.rpc("read", room.code)).stage, 5);
+  const [lead, ...people] = await Promise.all(
+    Array.from({ length: 7 }, player),
+  );
+  const k = (await lead.rpc("create")).code;
+  const joins = await Promise.allSettled(people.map((p) => p.rpc("join", k)));
+  assert.equal(joins.filter((j) => j.status === "fulfilled").length, 5);
+  assert.match(
+    joins.find((j) => j.status === "rejected").reason.message,
+    /room full/,
+  );
+  const [guest, peer, ...rest] = people.filter(
+    (_, i) => joins[i].status === "fulfilled",
+  );
+  await assert.rejects(lead.rpc("start", k), /question missing/);
+  await rest[0].rpc("leave", k);
+  assert.equal((await lead.rpc("read", k)).players.length, 5);
+  await owner.query(
+    "update arena.players set seen=now()-interval '40 seconds' where room=$1 and uid=$2",
+    [k, (await rest[1].c.query("select auth.uid() as uid")).rows[0].uid],
+  );
+  assert.equal((await lead.rpc("read", k)).players.length, 4);
+  await owner.query(
+    "with q as (insert into arena.questions(pt,en,options) select 'PT'||i,'EN'||i,array['A','B','C','D'] from generate_series(1,4) i returning id) insert into arena.answer_keys select id,2 from q",
+  );
+  let state = await lead.rpc("start", k);
+  await lead.c.end();
+  clients.splice(clients.indexOf(lead.c), 1);
+  await assert.rejects(other.rpc("join", k), /already started/);
+  let total = 0;
+  const seen = new Set();
+  for (let i = 1; i <= 5; i++) {
+    assert.equal(state.stage, i);
+    assert(!state.correct && !state.closed);
+    const id = state.round;
+    await wait(Date.parse(state.opens) - Date.now() + 100);
+    const response = await guest.rpc("answer", k, id, 2);
+    assert(
+      !("correct" in response) &&
+        response.players.every((p) => p.points === undefined),
+    );
+    assert(response.answered);
+    seen.add(response.en);
+    await guest.rpc("answer", k, id, 0);
+    await peer.rpc("answer", k, id, 1);
+    await wait(Date.parse(state.deadline) - Date.now() + 60);
+    const [x, y] = await Promise.all([
+      guest.rpc("close", k, id),
+      peer.rpc("close", k, id),
+    ]);
+    assert.equal(x.closed, y.closed);
+    assert.equal(x.correct, 2);
+    assert(
+      x.players[0].mine &&
+        x.players[0].points > total + 500 &&
+        x.players[0].points <= total + 1000,
+    );
+    total = x.players[0].points;
+    assert.equal(total, y.players[0].points);
+    assert(x.players.slice(1).every((p) => p.points === 0));
+    console.log("Q4 stage", i, "total", total);
+    if (i === 5) {
+      assert(!x.next);
+      assert.equal((await guest.rpc("close", k, id)).players[0].points, total);
+      break;
+    }
+    await wait(Date.parse(x.next) - Date.now() + 50);
+    const next = await Promise.all([
+      peer.rpc("close", k, id),
+      guest.rpc("close", k, id),
+    ]);
+    assert.equal(next[0].round, next[1].round);
+    state = next[0];
+    await assert.rejects(guest.rpc("answer", k, id, 0), /unavailable/);
+  }
+  assert.equal(seen.size, 5);
+  await owner.query("update public.rooms set expires_at=now() where code=$1", [
+    k,
+  ]);
+  await assert.rejects(guest.rpc("read", k), /expired/);
+  assert.equal(
+    (await guest.c.query("select * from public.rooms where code=$1", [k]))
+      .rowCount,
+    0,
+  );
+  console.log(
+    "Q4 six seats, presence, host exit, five unique rounds, concurrency and expiry passed",
+  );
 } finally {
   await Promise.all(clients.map((c) => c.end()));
   await root.query("drop database if exists " + db);
