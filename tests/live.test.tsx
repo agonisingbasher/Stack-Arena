@@ -19,7 +19,10 @@ vi.mock("@supabase/supabase-js", () => ({
       getSession: async () => ({ data: { session: null } }),
       signInAnonymously: mock.signInAnonymously,
     },
-    rpc: (...args: unknown[]) => ({ abortSignal: () => mock.rpc(...args) }),
+    rpc: (...args: unknown[]) =>
+      (args[1] as { action: string }).action === "leave"
+        ? mock.rpc(...args)
+        : { abortSignal: () => mock.rpc(...args) },
     channel: () => ({ on: mock.on.mockReturnValue({ subscribe: () => ({}) }) }),
     removeChannel: mock.removeChannel,
   }),
@@ -132,4 +135,27 @@ it("shows an expired invitation and permits exit", async () => {
     "Salle expirée",
   );
   history.replaceState(null, "", "/");
+});
+it("leaves a lobby cleanly even if the network disappears", async () => {
+  const { default: Live } = await import("../src/Live");
+  const code = "ABCDE12345";
+  mock.rpc.mockResolvedValueOnce({
+    data: {
+      version: 4,
+      code,
+      host: true,
+      players: [{ seat: 1, mine: true, online: true }],
+      expires: new Date(Date.now() + 1800000).toISOString(),
+      now: new Date().toISOString(),
+    },
+  });
+  const view = render(<Live lang="en" exit={() => {}} />);
+  fireEvent.click(screen.getByText("Create room"));
+  await screen.findByText(code);
+  mock.rpc.mockRejectedValueOnce(new Error("offline"));
+  view.unmount();
+  expect(mock.rpc).toHaveBeenLastCalledWith("arena_play", {
+    action: "leave",
+    pin: code,
+  });
 });

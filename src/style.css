@@ -442,3 +442,32 @@ li.mine {
     width: min(47vw, 21svh);
   }
 }
+.guide h1 {
+  font-size: clamp(1.75rem, 5vw, 2.7rem);
+  max-width: none;
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+  margin: 14px 0 24px;
+}
+.guide h2 {
+  font-size: 1.15rem;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin: 16px 0 8px;
+}
+.guide p {
+  margin: 8px 0 12px;
+}
+.guide button {
+  margin-top: 8px;
+}
+@media (forced-colors: active) {
+  h1 {
+    color: CanvasText;
+  }
+}
+.guide h1:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 6px;
+  border-radius: 3px;
+}

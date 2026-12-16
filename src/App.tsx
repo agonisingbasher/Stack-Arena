@@ -1,5 +1,6 @@
 import { invitation } from "./room";
-import { lazy, Suspense } from "react";
+import { guide } from "./guide";
+import { lazy, Suspense, useMemo } from "react";
 const Live = lazy(() => import("./Live"));
 import { useState, useEffect, useRef } from "react";
 import { labels, locale } from "./i18n";
@@ -38,7 +39,8 @@ export default function App() {
   const start = useRef(0),
     locked = useRef(true);
   const t = labels[lang],
-    q = questions(lang)[ids[round]];
+    info = guide[lang],
+    q = useMemo(() => questions(lang), [lang])[ids[round]];
   const names = [
     alias + " · " + t[10],
     "Nova · BOT",
@@ -57,6 +59,10 @@ export default function App() {
   const [hits, count] = useState(0);
   const main = useRef<HTMLElement>(null);
   useEffect(() => {
+    if (page === "rules") {
+      main.current?.querySelector("h1")?.focus();
+      return;
+    }
     main.current?.focus();
   }, [page, round, result]);
   function play() {
@@ -204,11 +210,27 @@ export default function App() {
           </section>
         )}
         {page === "rules" && (
-          <section>
+          <section className="guide" aria-labelledby="guide-title">
             <small>Stack Arena</small>
-            <h2>{t[5]}</h2>
-            <p>{t[2]}</p>
-            <p>{t[7]}</p>
+            <h1 id="guide-title" tabIndex={-1}>
+              {t[5]}
+            </h1>
+            <h2>
+              <Icon name="bot" /> {info.local}
+            </h2>
+            <p>{info.web}</p>
+            <p>
+              {t[2]} {t[7]}
+            </p>
+            <h2>
+              <Icon name="people" /> {info.room}
+            </h2>
+            <p>{info.result}</p>
+            {t[16] && <p>{t[16]}</p>}
+            <h2>
+              <Icon name="help" /> {info.limits}
+            </h2>
+            <p>{info.fallback}</p>
             <button onClick={() => show("home")}>← {t[8]}</button>
           </section>
         )}

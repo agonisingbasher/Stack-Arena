@@ -3,7 +3,9 @@ import { invitation, inviteURL, copy } from "./room";
 import { useEffect, useState, useRef } from "react";
 import { createClient } from "@supabase/supabase-js";
 import type { Locale, Options } from "../shared/contracts";
-const url = "https://zyifekjjkmunsbltsylq.supabase.co";
+const url =
+  import.meta.env.VITE_SUPABASE_URL ??
+  "https://zyifekjjkmunsbltsylq.supabase.co";
 const key =
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ??
   "sb_publishable_vVQssnDwB3N8zlCS1IiLdA_mnvvxCUF";
@@ -125,6 +127,7 @@ export default function Live({
           if (signed.error) throw signed.error;
         }
       }
+      if (ticket !== serial.current) return;
       const previous = current.current;
       const { data, error } = await db
         .rpc("arena_play", {
@@ -164,11 +167,15 @@ export default function Live({
   const expired = problem === 5 && !!code;
   useEffect(
     () => () => {
+      serial.current++;
       const room = current.current;
       if (db && room && !room.round)
-        void db
-          .rpc("arena_play", { action: "leave", pin: room.code })
-          .then(() => {});
+        void db.rpc("arena_play", { action: "leave", pin: room.code }).then(
+          () => {},
+          () => {
+            /* Offline lobby exits expire via presence timeout. */
+          },
+        );
     },
     [],
   );
@@ -197,6 +204,7 @@ export default function Live({
           filter: "code=eq." + code,
         },
         () => {
+          if (!live) return;
           count((v) => v + 1);
           sync();
         },
@@ -249,6 +257,7 @@ export default function Live({
   const left = s?.deadline
     ? Math.ceil((Date.parse(s.deadline) - now) / 1000)
     : 0;
+  useEffect(() => mark(false), [lang, code]);
   const link = code ? inviteURL(code, lang) : "";
   const online = s?.players.filter((p) => p.online).length ?? 0;
   const ranking = !!s?.closed;
@@ -286,6 +295,8 @@ export default function Live({
             {t[1]}{" "}
             <input
               autoComplete="off"
+              spellCheck={false}
+              autoCapitalize="characters"
               maxLength={10}
               value={pin}
               onChange={(e) => setPin(e.target.value.trim().toUpperCase())}

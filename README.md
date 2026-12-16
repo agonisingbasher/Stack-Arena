@@ -1,29 +1,46 @@
 # Stack Arena
 
-Quiz de arquitetura de sistemas do Felipe Alexandre. A Q5 oferece partidas de cinco rodadas para duas a seis pessoas e um modo solo independente contra três bots. Consulte [a instalação](server/README.md).
+Quiz de tecnologia de Felipe Alexandre em React, TypeScript e Vite. Jogue cinco rodadas de cinco segundos no navegador ou dispute uma sala de duas a seis pessoas. Acesse **Como funciona** na tela inicial para entender de onde vêm as perguntas e os pontos.
 
-## Desenvolvimento
+## Jogar
 
-Com Node.js 24 e npm, execute `npm ci`, depois `npm run dev`. Abra o caminho `/Stack-Arena/?lang=pt-BR` no endereço local do Vite. Também são aceitos `en`, `es` e `fr`. As interfaces espanhola e francesa avisam que as perguntas estão em inglês.
+- **Solo** — selecione **Jogar agora**. Nova, Pixel e Byte são bots locais identificados no placar. Cada partida sorteia cinco das quinze perguntas sem repetir. É possível pausar o avanço entre rodadas e jogar novamente depois do pódio. Depois de baixar a página, o solo dispensa conta e conexão com o Supabase.
+- **Multiplayer** — abra **Salas ao vivo**, clique em **Criar sala** e compartilhe o convite. Em outro navegador, abra o link e confirme **Entrar** ou digite o código de dez caracteres. O anfitrião inicia quando há pelo menos dois participantes online. O servidor recebe a primeira resposta válida de cada jogador e revela o resultado no encerramento. Após três segundos de classificação, o próximo ciclo começa. A quinta rodada termina no pódio.
+- **Pontos** — acerto vale 500 mais até 500 pela rapidez. Erro ou tempo esgotado vale zero. No multiplayer conta o instante de recebimento no servidor, portanto a latência influencia o resultado.
+- **Idiomas** — use o seletor ou o parâmetro `?lang=` com `pt-BR`, `en`, `es` ou `fr`. Os dois últimos exibem perguntas em inglês com aviso. O convite inclui o idioma e o código da sala.
 
-- `npm test` executa os testes de pontuação, perguntas e interface.
-- `npm run build` valida os tipos e gera `dist/` para o caminho do GitHub Pages.
-- `npm run test:solo` compila e joga cinco partidas em Chromium com a rede desligada após carregar a entrada da sala. Use `npx playwright install chromium` ou indique o executável em `ARENA_CHROME`. Defina `SHOTS` para salvar capturas em uma pasta local.
-- `npm run preview` serve a compilação local.
+## Rodar localmente
 
-O solo funciona sem conta e sem chave. O projeto não ativa publicação automática.
+Use Node.js 24 e npm na raiz deste repositório.
 
-## Regras
+```sh
+npm ci
+npm run dev
+```
 
-Cada partida sorteia cinco questões diferentes. A janela de resposta é de 5.000 ms por rodada. Acertos rendem 500 pontos mais a parte inteira de 500 vezes a fração restante do tempo. Respostas no limite ou depois dele valem zero. Só a primeira tentativa conta. A resposta é revelada por 1,4 segundo. Bots simulam acertos e tempos, sem representar usuários reais.
+Abra [a aplicação local](http://localhost:5173/Stack-Arena/?lang=pt-BR) ajustando a porta indicada pelo Vite. Para conferir a versão otimizada, execute `npm run build` e depois `npm run preview`. O diretório `dist/` usa a base `/Stack-Arena/` prevista para GitHub Pages. Este branch não faz deploy.
 
-## Fronteira do multiplayer
+O solo funciona sem configuração. Por padrão, criar ou entrar numa sala usa o Supabase hospedado da demonstração e inicia uma sessão anônima. Para um ambiente próprio, configure **ambas** as variáveis descritas no [guia do banco](server/README.md). Use `VITE_SUPABASE_PUBLISHABLE_KEY=` vazio em `.env.local` para testar a indisponibilidade sem acessar a sala real. Reinicie o Vite após mudar o ambiente.
 
-- `src/solo/bank.ts` contém quinze perguntas locais provisórias em português e inglês para revisão editorial. O gabarito solo é público por definição.
-- `shared/contracts.ts` define as mensagens de sala. O cliente só envia rodada e alternativa. O gabarito não faz parte da pergunta pública.
-- `shared/scoring.json` é a tabela comum para TypeScript e SQL. Colunas em ordem: acerto (null se ausente), milissegundos decorridos, tentativa já registrada, pontos esperados (null significa rejeitar sem alterar o total).
-- `server/` contém as funções e os testes da Q4. Questões multiplayer inéditas e respostas ficam em armazenamento privado, fora do repositório e do cliente. O servidor determina tempo e pontos e revela a resposta só depois do fechamento idempotente.
+## Verificar
 
-## Solo
+| Comando | O que verifica |
+| --- | --- |
+| `npm test` | Vitest, pontuação, sorteio, idiomas, painel, temporizadores, sala simulada e falhas |
+| `npm run build` | Tipos e bundle de produção |
+| `npm run test:solo` | Build e Chromium em cinco tamanhos, teclado, painel, entrada da sala, falha de rede e partidas offline |
+| `npm run test:sql` | PostgreSQL local descartável, RLS, concorrência, pontuação e ciclo da sala. Veja os [pré-requisitos](server/README.md) |
+| `npm run test:hosted` | Duas partidas com navegadores independentes, Realtime e saída do anfitrião. Cria sessões e salas reais e consome cota |
 
-Cada partida sorteia cinco perguntas distintas. Nova, Pixel e Byte são bots locais identificados no ranking. Após responder, você pode pausar o avanço automático para ler o resultado. O modo solo dispensa conta e Supabase após o carregamento da página. O navegador precisa de rede para baixar o site pela primeira vez.
+Para os testes de navegador, execute `npx playwright install chromium` ou indique o executável em `ARENA_CHROME`. Defina `SHOTS` com um diretório local para capturas do teste solo. A [CI](.github/workflows/ci.yml) testa cada push e pull request sem credenciais, sem partida hospedada e sem publicação.
+
+## Onde procurar
+
+- [App](src/App.tsx), [interface](src/ui.tsx), [textos](src/i18n.ts), [painel](src/guide.ts) e [estilos](src/style.css) controlam telas e idiomas.
+- [Solo](src/solo/) contém banco público e cálculo local. [Live](src/Live.tsx) carrega sob demanda e usa os [convites](src/room.ts).
+- [Contratos](shared/contracts.ts) e [casos de pontuação](shared/scoring.json) conectam os testes de TypeScript e SQL. Cada caso registra acerto, milissegundos, resposta anterior e pontos esperados. Resultado nulo indica tentativa repetida.
+- [Servidor](server/), [testes](tests/) e [provas de navegador](e2e/) cobrem os dois modos.
+
+## Decisões e limites
+
+O [diagrama de sequência](docs/arquitetura.md) mostra como o PostgreSQL mantém o placar quando o anfitrião sai. A presença é aproximada. Não há transferência de anfitrião, recuperação garantida após fechar a aba, chat, perfis ou ranking global. O código é um convite, compartilhe apenas com quem deve entrar. O plano gratuito tem [limites de conexões e mensagens](https://supabase.com/docs/guides/realtime/limits). Se o serviço estiver indisponível, use **Jogar solo** para iniciar uma nova partida local.

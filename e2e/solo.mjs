@@ -43,6 +43,17 @@ async function run([width, height, lang]) {
   await p.locator("h1").waitFor();
   await p.evaluate(() => document.fonts.ready);
   await shot("home");
+  await p.locator(".help").focus();
+  await p.keyboard.press("Enter");
+  await p.locator(".guide h1").waitFor();
+  assert.equal(await p.locator(".guide h2").count(), 3);
+  assert.match(await p.locator(".guide").innerText(), /Supabase Realtime/);
+  assert.equal(await p.locator("html").getAttribute("lang"), lang);
+  await shot("guide");
+  await p.keyboard.press("Tab");
+  assert.equal(await p.locator(".guide button:focus").count(), 1);
+  await p.keyboard.press("Enter");
+  await p.locator(".intro").waitFor();
   // Direct play must start even when the live module has never been downloaded.
   await p.context().setOffline(true);
   await p.locator(".actions button").first().click();

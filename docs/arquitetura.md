@@ -1,0 +1,64 @@
+# Como uma partida avança
+
+O front estático carrega o módulo multiplayer quando o jogador abre a sala. No solo, o navegador sorteia as perguntas e calcula os pontos locais. As salas usam um conjunto privado independente. A única informação compartilhada entre os testes dos dois cálculos são os [exemplos de pontuação](../shared/scoring.json).
+
+## Sequência multiplayer
+
+```mermaid
+sequenceDiagram
+    participant A as Anfitrião
+    participant B as Convidado
+    participant S as Supabase Auth
+    participant P as PostgreSQL via arena_play
+    participant R as Realtime
+    A->>S: Iniciar ou reutilizar sessão anônima
+    A->>P: create
+    P-->>A: Código e validade
+    A-->>B: Código ou link com idioma
+    B->>S: Iniciar ou reutilizar outra sessão
+    B->>P: join com código
+    P-->>R: Revisão da sala
+    R-->>A: Atualização
+    A->>P: read para atualizar o lobby
+    alt Anfitrião sai antes de iniciar
+        A->>P: leave ou ausência detectada nas leituras
+        P-->>B: Sala expirada
+    else Dois a seis presentes
+        A->>P: start
+        opt Anfitrião sai depois do início
+            Note over B,P: Qualquer participante restante pode avançar
+        end
+        loop Cinco rodadas
+            P-->>R: Revisão com nova rodada
+            R-->>B: Atualização para participantes inscritos
+            B->>P: read na abertura
+            P-->>B: Pergunta, alternativas e prazo
+            B->>P: answer com rodada e índice
+            P-->>B: Recebimento sem pontos ou gabarito
+            B->>P: close após o prazo
+            P->>P: Bloquear sala e pontuar uma vez
+            P-->>R: Revisão de fechamento
+            R-->>B: Atualização
+            B->>P: read
+            alt Rodadas 1 a 4
+                P-->>B: Resposta e classificação
+                B->>P: close após o intervalo para avançar
+            else Quinta rodada
+                P-->>B: Resposta e pódio final
+            end
+        end
+    end
+    Note over A,P: Validade de 30 minutos renovada no início da partida
+    B->>P: Acesso depois do vencimento
+    P-->>B: Sala expirada
+```
+
+O convidado representa qualquer cliente ativo no laço. Cada navegador lê e responde por conta própria. O servidor transmite mudanças de revisão em `public.rooms`, sem respostas. A interface também consulta a RPC a cada dois segundos no lobby, a cada segundo durante o jogo e nos limites de tempo. Assim pode recuperar uma notificação perdida. Sem cliente ativo não há processo agendado para fechar a rodada.
+
+## Integridade e tempo
+
+- A sessão anônima usa o papel autenticado. RLS permite ler metadados de salas vigentes das quais o usuário participa. Os clientes não escrevem diretamente nas tabelas. A função verifica identidade, vínculo, ação, estado e prazo.
+- `arena.players` registra assento, presença e total. `questions` e `answer_keys` ficam separados. `rounds` define abertura, prazo e fechamento. `answers` registra o recebimento no banco e aceita uma resposta por jogador e rodada.
+- O bloqueio da linha da sala serializa operações concorrentes. O identificador da rodada e a marca de fechamento evitam crédito duplicado. A resposta correta e os totais ficam ausentes da resposta da RPC durante a pergunta.
+- Em um acerto válido, o ganho é `500 + floor(500 × (5000 − ms) / 5000)`. São aceitos tempos de 0 a 4999 ms. Empates na sala usam o número do assento.
+- Presença online considera os últimos 15 segundos. Sem sinal do anfitrião por 30 segundos no lobby, a próxima consulta recusa a sala. A saída explícita dele no lobby antecipa o vencimento. Depois do início, a partida independe dele. A expiração bloqueia acesso e não apaga automaticamente os registros.
