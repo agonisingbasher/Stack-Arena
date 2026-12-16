@@ -1,0 +1,27 @@
+name: Stack Arena CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: node e2e/solo.mjs
+      - name: Test SQL in an isolated PostgreSQL instance
+        run: |
+          docker run -d --name arena-db -p 127.0.0.1:54542:5432 -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17 -c wal_level=logical
+          trap 'docker rm -f arena-db' EXIT
+          timeout 60 bash -c 'until docker exec arena-db pg_isready -h 127.0.0.1 -U postgres; do sleep 1; done'
+          npm run test:sql
