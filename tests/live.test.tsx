@@ -32,6 +32,7 @@ afterEach(() => {
   vi.resetModules();
   vi.unstubAllEnvs();
   vi.clearAllMocks();
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 it("no key: no request and solo remains accessible", async () => {
@@ -260,3 +261,101 @@ it.each(["pt-BR", "en", "es", "fr"] as const)(
     expect(mock.rpc).toHaveBeenCalledTimes(1);
   },
 );
+
+it.each([true, false])(
+  "only an explicit exit sends leave in-game (%s)",
+  async (explicit) => {
+    const { default: Live } = await import("../src/Live");
+    const code = "ABCDE12345";
+    mock.rpc
+      .mockResolvedValueOnce({
+        data: {
+          version: 4,
+          code,
+          players: [],
+          round: "r",
+          stage: 1,
+          host: false,
+          now: new Date().toISOString(),
+        },
+      })
+      .mockResolvedValueOnce({ data: {} });
+    const exit = vi.fn();
+    const app = render(<Live lang="en" exit={exit} />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: code } });
+    await act(async () => {
+      fireEvent.click(app.container.querySelector(".entry button")!);
+    });
+    if (explicit)
+      await act(async () => {
+        fireEvent.click(screen.getByText("Leave"));
+      });
+    app.unmount();
+    expect(
+      mock.rpc.mock.calls.filter((call) => call[1].action === "leave"),
+    ).toHaveLength(explicit ? 1 : 0);
+  },
+);
+
+it("uses the server closeAt, never the local headcount, and keeps the reveal for 4 seconds", async () => {
+  const { default: Live } = await import("../src/Live");
+  vi.useFakeTimers();
+  const start = Date.now(),
+    code = "ABCDE12345";
+  mock.rpc.mockReset();
+  vi.spyOn(performance, "now").mockImplementation(() => Date.now() - start);
+  const iso = (offset: number) => new Date(start + offset).toISOString();
+  const base = {
+    version: 4,
+    code,
+    players: [],
+    round: "r",
+    host: false,
+    stage: 1,
+    opens: iso(0),
+    deadline: iso(30000),
+    pt: "Teste",
+    options: ["A", "B", "C", "D"],
+  };
+  let settled = false;
+  const closed = iso(730);
+  mock.rpc.mockImplementation(async (_, body) => ({
+    data:
+      Date.now() >= start + 4730
+        ? { ...base, stage: 2, round: "r2", now: iso(4750) }
+        : {
+            ...base,
+            now: new Date().toISOString(),
+            answered: true,
+            closeAt: iso(700),
+            ...((settled ||= body.action === "close")
+              ? { closed, next: iso(4730), correct: 1 }
+              : {}),
+          },
+  }));
+  const app = render(<Live lang="pt-BR" exit={() => {}} />);
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: code } });
+  await act(async () => {
+    fireEvent.click(app.container.querySelector(".entry button")!);
+  });
+  const count = () =>
+    mock.rpc.mock.calls.filter((c) => c[1].action === "close").length;
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(690);
+  });
+  expect(count()).toBe(0);
+  expect(screen.queryByText(/✓ B/)).toBeNull();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(50);
+  });
+  expect(count()).toBe(1);
+  expect(screen.getByText(/✓ B/)).toBeTruthy();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(3900);
+  });
+  expect(count()).toBe(1);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(130);
+  });
+  expect(count()).toBe(2);
+});

@@ -35,14 +35,18 @@ sequenceDiagram
             P-->>B: Pergunta, alternativas e prazo
             B->>P: answer com rodada e índice
             P-->>B: Recebimento sem pontos ou gabarito
-            B->>P: close após o prazo
-            P->>P: Bloquear sala e pontuar uma vez
+            opt Todos responderam ou saíram explicitamente
+                P-->>R: Revisão com fechamento antecipado
+                R-->>B: Consultar horário no servidor
+            end
+            B->>P: close no horário indicado ou no prazo
+            P->>P: Bloquear sala e rodada e pontuar uma vez
             P-->>R: Revisão de fechamento
             R-->>B: Atualização
             B->>P: read
             alt Rodadas 1 a 4
                 P-->>B: Resposta e classificação
-                B->>P: close após o intervalo para avançar
+                B->>P: close após quatro segundos para avançar
             else Quinta rodada
                 P-->>B: Resposta e pódio final
             end
@@ -66,3 +70,11 @@ O convidado representa qualquer cliente ativo no laço. Cada navegador lê e res
 ## Sorteio por tema
 
 O cliente envia tema e tempo apenas na criação. O servidor valida a combinação, grava ambos em rooms e recupera os valores ao bloquear a linha da sala. A função seleciona apenas perguntas com gabarito do tema escolhido, excluindo as já usadas na sala. Misto aceita todos os temas. Uma categoria com menos de cinco perguntas prontas impede o início da partida. Salas anteriores continuam em Misto. O banco solo fica no aplicativo e nunca fornece perguntas à sala.
+
+## Fechamento antecipado
+
+A partida congela os participantes no início. Apenas a saída explícita registrada em left_at reduz a contagem. A perda da conexão não altera o conjunto. Respostas aceitas antes de uma saída mantêm os pontos.
+
+A função bloqueia a sala e a rodada nessa ordem. A última resposta ou saída que completa o conjunto grava close_at uma única vez, limitado ao prazo original. O cliente recebe closeAt sem respostas alheias, pontos ou gabarito. A primeira chamada elegível de leitura ou fechamento após esse horário liquida a rodada no mesmo caminho usado pelo prazo normal. Chamadas concorrentes observam o resultado sem pontuar novamente. Uma revisão do Realtime acorda os clientes e a leitura periódica existente cobre eventos perdidos. Clientes antigos continuam usando o prazo e as leituras periódicas.
+
+O horário é definido no banco. Não há processo agendado em segundo plano. Se todos os navegadores suspenderem as requisições, o fechamento aguarda a próxima chamada. A classificação permanece por quatro segundos desde o fechamento, antes da autorização de avanço.

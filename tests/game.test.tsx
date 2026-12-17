@@ -48,7 +48,7 @@ for (const l of ["pt-BR", "en", "es", "fr"] as const)
         expect(screen.getByRole("status").textContent).toContain(t[11]);
         fireEvent.click(screen.getByText(ui[l].resume));
       }
-      act(() => vi.advanceTimersByTime(3200));
+      act(() => vi.advanceTimersByTime(4000));
     }
     expect(container.querySelectorAll("li")).toHaveLength(4);
     expect(screen.getAllByText(/· BOT/)).toHaveLength(3);
@@ -83,7 +83,7 @@ for (const seconds of [5, 10, 20, 30])
     )!;
     fireEvent.click(container.querySelectorAll(".grid button")[q.correct]);
     expect(screen.getByRole("status").textContent).toContain("+700");
-    act(() => vi.advanceTimersByTime(3200));
+    act(() => vi.advanceTimersByTime(4000));
     act(() => vi.advanceTimersByTime(seconds * 1000 - 50));
     expect(screen.getByRole("progressbar")).toBeTruthy();
     act(() => vi.advanceTimersByTime(50));

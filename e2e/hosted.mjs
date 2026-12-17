@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 const server = await preview({
   preview: { host: "127.0.0.1", port: 4173, strictPort: true },
 });
+const settled = new Map();
 const browsers = [],
   failures = new Set();
 const button = (p, name) => p.getByRole("button", { name, exact: true });
@@ -32,6 +33,17 @@ async function open(i) {
         return;
       }
       const v = await res.json();
+      if (v.closed) {
+        const closed = Date.parse(v.closed);
+        if (v.next && Date.parse(v.next) - closed !== 4000)
+          failures.add("reveal duration");
+        if (closed < Date.parse(v.closeAt ?? v.deadline))
+          failures.add("premature settlement");
+        settled.set(v.code + v.stage, {
+          early: Boolean(v.closeAt),
+          saved: Date.parse(v.deadline) - closed,
+        });
+      }
       if (v.players && !v.positionScoring)
         failures.add("position migration missing");
       if (
@@ -124,7 +136,7 @@ async function match(a, b, leave, seconds, topic) {
       assert((await eventCount(b)) > before, "no Realtime start");
     if (pages.length === 2)
       assert.equal((await a.locator("h2").innerText()) === text, true);
-    if (leave && stage === 1) await a.context().browser().close();
+    if (leave === "silent" && stage === 1) await a.context().browser().close();
     const active = leave ? [b] : pages;
     await Promise.all(
       active.map((p) =>
@@ -134,13 +146,10 @@ async function match(a, b, leave, seconds, topic) {
           .click(),
       ),
     );
-    await Promise.all(
-      active.map((p) =>
-        p
-          .getByText("Resposta enviada", { exact: false })
-          .waitFor({ timeout: 5000 }),
-      ),
-    );
+    if (leave === "explicit" && stage === 1) {
+      await b.getByText("Resposta enviada", { exact: false }).waitFor();
+      await button(a, "Sair").click();
+    }
     const title = stage === 5 ? "Pódio" : "Classificação";
     await Promise.all(
       active.map((p) =>
@@ -172,6 +181,12 @@ async function match(a, b, leave, seconds, topic) {
       }),
     );
     assert.deepEqual(rankings[0], rankings.at(-1));
+    const result = settled.get(code + stage);
+    assert(result, "missing server close");
+    assert.equal(result.early, leave !== "silent");
+    if (leave !== "silent")
+      assert(result.saved > 0, "did not close before deadline");
+    console.log("Time saved in ms", result.saved);
     const board = rankings[0];
     assert.equal(board.length, 2);
     assert(board[0][1] >= board[1][1]);
@@ -193,10 +208,11 @@ async function match(a, b, leave, seconds, topic) {
 }
 try {
   const [a, b] = await Promise.all([open(0), open(1)]);
-  await match(a, b, false, 5, "db");
-  await match(a, b, true, 10, "syntax");
+  await match(a, b, false, 10, "db");
+  await match(a, b, "explicit", 20, "arch");
+  await match(a, b, "silent", 5, "syntax");
   assert.deepEqual([...failures], []);
-  console.log("Two five-round matches passed, including host exit");
+  console.log("Three matches passed, including explicit exit and tab closure");
 } finally {
   await Promise.all(browsers.map((b) => b.close()));
   await server.close();

@@ -1,3 +1,4 @@
+import { earlyTests } from "./check-early.mjs";
 import pg from "pg";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -140,6 +141,7 @@ try {
   const oldHost = await player();
   const oldRoom = await oldHost.rpc("create");
   await owner.query(file("./position.sql"));
+  await owner.query(file("./early.sql"));
   assert.equal(
     (await oldHost.rpc("read", oldRoom.code)).positionScoring,
     false,
@@ -229,6 +231,7 @@ try {
     }
   }
   console.log("Shared position cases passed");
+  await earlyTests({ owner, player, wait });
   await assert.rejects(lead.rpc("create_60"), /invalid action/);
   for (const seconds of [10, 20, 30]) {
     const creator = await player(),

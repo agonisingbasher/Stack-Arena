@@ -26,7 +26,7 @@ O teste cria e remove um banco temporário, cria os papéis anon e authenticated
 
 ## Prova hospedada
 
-O teste cria duas sessões anônimas e duas salas no projeto real. Precisa da porta 4173 e de WebSockets. O primeiro navegador usa largura 1280 e o convidado usa 375. Verifica a inscrição e os eventos Realtime, convite, cinco perguntas distintas, placares iguais, pódio, ausência de revelação antecipada e outra partida em que o anfitrião fecha o navegador na primeira pergunta. Não registre tokens ou respostas.
+O teste cria duas sessões anônimas e três salas no projeto real. Precisa da porta 4173 e de WebSockets. O primeiro navegador usa largura 1280 e o convidado usa 375. Verifica a inscrição e os eventos Realtime, convite, cinco perguntas distintas, placares iguais, pódio, ausência de revelação antecipada e outra partida em que o anfitrião fecha o navegador na primeira pergunta. Não registre tokens ou respostas.
 
 Para o teste manual, execute npm run dev. Abra a URL do Vite em dois perfis distintos. Em A, crie a sala e copie o convite. Em B, abra o link e confirme a entrada. Outra opção é digitar o código. Para dispositivos diferentes, use um endereço acessível pelos dois. O link não concede acesso automático. Se o navegador não permitir copiar, selecione o convite no campo. O contador Realtime registra somente eventos recebidos. A leitura periódica também sincroniza quando um evento se perde.
 
@@ -43,3 +43,9 @@ Para o banco que já tem tempos e temas, execute apenas [results.sql](results.sq
 ## Etapa 2
 
 Sobre o banco com resultados instalados, execute somente [position.sql](position.sql) uma vez. A transação preserva a regra anterior em salas existentes e ativa a nova em salas criadas após o commit. Verifique em uma sala nova que positionScoring é true. Duas pessoas acertando em momentos diferentes devem receber 1000 e 900, mesmo se outra pessoa tiver errado antes. O cliente antigo continua recebendo gain e arrival. Publique o cliente atualizado após verificar o banco, para mostrar a nova regra e a conta no cartão.
+
+## Etapa 3
+
+Em um banco com a Etapa 2 instalada, aplique somente [early.sql](early.sql) uma vez. Depois rode npm run test:hosted na branch, com Chromium instalado. O teste usa três partidas de cinco rodadas. A primeira exige fechamento antecipado. Na segunda o anfitrião sai explicitamente após a resposta do convidado. Na terceira o navegador do anfitrião é fechado sem enviar a saída e o prazo original deve ser respeitado.
+
+O script de testes locais usa um banco descartável. Não execute o conjunto de migrações anteriores ou a carga de testes no projeto hospedado.

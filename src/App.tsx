@@ -67,6 +67,7 @@ export default function App() {
   const u = ui[lang];
   const [paused, pause] = useState(false);
   const [hits, count] = useState(0);
+  const homeAction = useRef<(() => void) | null>(null);
   const main = useRef<HTMLElement>(null);
   useEffect(() => {
     if (page === "rules") {
@@ -120,7 +121,7 @@ export default function App() {
           setRound(round + 1);
           reveal(null);
         }
-      }, 3200);
+      }, 4000);
       return () => clearTimeout(timer);
     }
     start.current = performance.now();
@@ -169,7 +170,12 @@ export default function App() {
   return (
     <div className="shell">
       <header>
-        <button className="logo" onClick={() => show("home")}>
+        <button
+          className="logo"
+          onClick={() =>
+            homeAction.current ? homeAction.current() : show("home")
+          }
+        >
           <Icon name="layers" /> Stack <em>Arena</em>
         </button>
         <nav aria-label={u.language}>
@@ -197,7 +203,12 @@ export default function App() {
             }
           >
             <Suspense fallback={<p role="status">{u.loading}</p>}>
-              <Live solo={play} lang={lang} exit={() => show("home")} />
+              <Live
+                homeAction={homeAction}
+                solo={play}
+                lang={lang}
+                exit={() => show("home")}
+              />
             </Suspense>
           </LiveBoundary>
         )}

@@ -2,7 +2,7 @@ import { rule } from "./i18n";
 import { Standings, type RoundResult } from "./Standings";
 import { ui as displayText, Icon } from "./ui";
 import { invitation, inviteURL, copy } from "./room";
-import { useEffect, useState, useRef } from "react";
+import { useImperativeHandle, useEffect, useState, useRef } from "react";
 import { createClient } from "@supabase/supabase-js";
 import {
   modes,
@@ -48,6 +48,7 @@ type State = {
   round?: string;
   opens?: string;
   deadline?: string;
+  closeAt?: string;
   now: string;
   closed?: string;
   answered: boolean;
@@ -115,10 +116,12 @@ export default function Live({
   lang,
   exit,
   solo,
+  homeAction,
 }: {
   lang: Locale;
   exit: () => void;
   solo?: () => void;
+  homeAction?: { current: (() => void) | null };
 }) {
   const t = words[lang];
   const ui = copy[lang];
@@ -214,6 +217,19 @@ export default function Live({
   }
   const code = s?.code;
   const final = !!s?.closed && s.stage === 5;
+  // Never infer a departure from visibility, unload or loss of Realtime.
+  function depart(next: () => void) {
+    const room = current.current;
+    if (db && room?.round && !final && problem !== 5) {
+      ++serial.current;
+      void db.rpc("arena_play", { action: "leave", pin: room.code }).then(
+        () => {},
+        () => {},
+      );
+    }
+    next();
+  }
+  useImperativeHandle(homeAction, () => () => depart(exit));
   const expired = problem === 5 && !!code;
   useEffect(
     () => () => {
@@ -237,7 +253,8 @@ export default function Live({
       if (!r || (r.closed && !r.next)) return;
       const clock = performance.now() + offset.current;
       void send(
-        (r.next || r.deadline) && clock >= Date.parse(r.next || r.deadline!)
+        (r.next || r.closeAt || r.deadline) &&
+          clock >= Date.parse(r.next || r.closeAt || r.deadline!)
           ? "close"
           : "read",
       );
@@ -272,7 +289,7 @@ export default function Live({
     const sync = () => {
       const r = current.current;
       if (!r || (r.closed && !r.next)) return;
-      const edge = r.next || r.deadline;
+      const edge = r.next || r.closeAt || r.deadline;
       void send(
         edge && performance.now() + offset.current >= Date.parse(edge)
           ? "close"
@@ -286,7 +303,9 @@ export default function Live({
       () => tick(performance.now() + offset.current),
       100,
     );
-    const timers = s?.closed ? [s?.next] : [s?.opens, s?.deadline];
+    const timers = s?.closed
+      ? [s?.next]
+      : [s?.opens, s?.closeAt ?? s?.deadline];
     const scheduled = timers.map((at) =>
       at
         ? setTimeout(
@@ -303,9 +322,9 @@ export default function Live({
       clearInterval(clock);
       clearInterval(poll);
     };
-  }, [code, s?.round, s?.closed, expired, final]);
+  }, [code, s?.round, s?.closed, s?.closeAt, expired, final]);
   const left = s?.deadline
-    ? Math.ceil((Date.parse(s.deadline) - now) / 1000)
+    ? Math.ceil((Date.parse(s.closeAt ?? s.deadline) - now) / 1000)
     : 0;
   useEffect(() => mark(false), [lang, code]);
   const link = code ? inviteURL(code, lang) : "";
@@ -319,7 +338,7 @@ export default function Live({
         <small>
           Stack Arena / {s?.stage ? ui[8] + " " + s.stage + "/5" : t[1]}
         </small>
-        <button onClick={exit}>{t[9]}</button>
+        <button onClick={() => depart(exit)}>{t[9]}</button>
       </div>
       {busy && <p role="status">{displayText[lang].loading}</p>}
       {!s && (
@@ -340,7 +359,7 @@ export default function Live({
                 ? ui[problem]
                 : t[8]}
           </p>
-          <button onClick={solo ?? exit} className="primary">
+          <button onClick={() => depart(solo ?? exit)} className="primary">
             {ui[7]} →
           </button>
         </div>
