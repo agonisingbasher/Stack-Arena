@@ -23,7 +23,9 @@ async function open(i) {
   p.setDefaultTimeout(35000);
   p.on("response", async (res) => {
     if (
-      !new URL(res.url()).pathname.endsWith("/rpc/arena_play") ||
+      !["/rest/v1/rpc/arena_play", "/rest/v1/rpc/arena_identity"].some((path) =>
+        new URL(res.url()).pathname.endsWith(path),
+      ) ||
       res.request().method() !== "POST"
     )
       return;
@@ -84,11 +86,22 @@ async function open(i) {
 async function connected(p) {
   await p.locator('[data-channel="SUBSCRIBED"]').waitFor();
 }
+async function customize(p, index) {
+  await p.locator(".customize").click();
+  await p.locator(".profile input").fill("Felipe");
+  await p
+    .locator(".icons button")
+    .nth(index - 1)
+    .click();
+  await p.locator(".editor-actions button").first().click();
+  await p.locator(".profile form").waitFor({ state: "hidden" });
+}
 async function match(a, b, leave, seconds, topic) {
   await a.goto("http://127.0.0.1:4173/Stack-Arena/?lang=pt-BR");
   await a.getByRole("button", { name: /Salas ao vivo/ }).click();
   await a.locator(".entry select[name=seconds]").selectOption(String(seconds));
   await a.locator("select[name=topic]").selectOption(topic);
+  await customize(a, 4);
   await button(a, "Criar sala").click();
   const code = await a.locator("[data-code]").innerText();
   const link = await a.getByLabel("Convite").inputValue();
@@ -96,10 +109,14 @@ async function match(a, b, leave, seconds, topic) {
   await connected(a);
   await b.goto(link);
   assert.equal(await b.getByRole("textbox").inputValue(), code);
+  await customize(b, 5);
   await button(b, "Entrar").click();
   await Promise.all([a, b].map((p) => p.locator("ol li").nth(1).waitFor()));
   await connected(b);
+  await customize(b, 12);
   for (const p of [a, b]) {
+    await p.locator('ol [data-avatar="12"]').waitFor();
+    assert.match(await p.locator("ol").innerText(), /Felipe 2/);
     assert.equal(
       await p.locator("[data-seconds]").getAttribute("data-seconds"),
       String(seconds),
@@ -170,9 +187,7 @@ async function match(a, b, leave, seconds, topic) {
           .locator("ol li")
           .evaluateAll((rows) =>
             rows.map((row) => [
-              Number(
-                row.querySelector("span").textContent.match(/Dev-(\d+)/)[1],
-              ),
+              Number(row.dataset.seat),
               parseInt(row.querySelector("strong").textContent, 10),
               parseInt(row.querySelector(".delta b").textContent, 10),
               row.querySelector(".delta").textContent,

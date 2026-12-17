@@ -1,3 +1,9 @@
+import {
+  ProfileEditor,
+  loadProfile,
+  storeProfile,
+  type Profile,
+} from "./Profile";
 import { Standings, type RoundResult } from "./Standings";
 import { invitation } from "./room";
 import { guide } from "./guide";
@@ -45,7 +51,13 @@ export default function App() {
     details: RoundResult[];
   } | null>(null);
   const [points, update] = useState([0, 0, 0, 0]);
-  const [alias, name] = useState("");
+  const [profile, setProfile] = useState(loadProfile);
+  const alias = profile.name || "Dev-1";
+  function save(p: Profile) {
+    setProfile(p);
+    storeProfile(p);
+    return true;
+  }
   const start = useRef(0),
     locked = useRef(true);
   const t = labels[lang],
@@ -79,7 +91,7 @@ export default function App() {
   function play() {
     pause(false);
     count(0);
-    name("Dev-" + Math.floor(100 + Math.random() * 900));
+
     setIds(draw(topic));
     update([0, 0, 0, 0]);
     setRound(0);
@@ -145,6 +157,7 @@ export default function App() {
       title={u.ranking}
       players={points.map((value, i) => ({
         id: i,
+        avatar_id: [profile.avatar_id, 6, 9, 2][i],
         mine: i === 0,
         name: names[i],
         points: value,
@@ -204,6 +217,8 @@ export default function App() {
           >
             <Suspense fallback={<p role="status">{u.loading}</p>}>
               <Live
+                profile={profile}
+                onSave={save}
                 homeAction={homeAction}
                 solo={play}
                 lang={lang}
@@ -230,6 +245,7 @@ export default function App() {
                 </span>
               </div>
               {t[16] && <p>{t[16]}</p>}
+              <ProfileEditor profile={profile} lang={lang} save={save} />
               <Timing lang={lang} seconds={seconds} change={setSeconds} />
               <TopicPicker lang={lang} topic={topic} change={setTopic} />
               <div className="actions">

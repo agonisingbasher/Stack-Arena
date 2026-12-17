@@ -51,6 +51,12 @@ async function run([width, height, lang]) {
     ] ?? "mixed";
   await p.locator("select[name=topic]").selectOption(topic);
   await shot("home");
+  await p.locator(".customize").click();
+  await p.locator(".profile input").fill("Felipe0123456789");
+  assert.equal(await p.locator(".icons button").count(), 12);
+  await p.locator(".icons button").last().click();
+  await shot("profile");
+  await p.locator(".editor-actions button").first().click();
   await p.locator(".help").focus();
   await p.keyboard.press("Enter");
   await p.locator(".guide h1").waitFor();
@@ -99,6 +105,11 @@ async function run([width, height, lang]) {
     await buttons.nth((q.correct + (i === 2 ? 1 : 0)) % 4).click();
     await p.locator("ol").waitFor();
     assert.equal(await p.locator("li").filter({ hasText: "BOT" }).count(), 3);
+    assert.equal(
+      await p.locator("li.mine .tech-icon").getAttribute("data-avatar"),
+      "12",
+    );
+    assert.match(await p.locator("li.mine").innerText(), /Felipe0123456789/);
     await shot("ranking" + i);
   }
   assert.equal(seen.size, 5);

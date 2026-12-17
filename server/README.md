@@ -49,3 +49,9 @@ Sobre o banco com resultados instalados, execute somente [position.sql](position
 Em um banco com a Etapa 2 instalada, aplique somente [early.sql](early.sql) uma vez. Depois rode npm run test:hosted na branch, com Chromium instalado. O teste usa três partidas de cinco rodadas. A primeira exige fechamento antecipado. Na segunda o anfitrião sai explicitamente após a resposta do convidado. Na terceira o navegador do anfitrião é fechado sem enviar a saída e o prazo original deve ser respeitado.
 
 O script de testes locais usa um banco descartável. Não execute o conjunto de migrações anteriores ou a carga de testes no projeto hospedado.
+
+## Etapa 4 · Perfil
+
+Com a Etapa 3 instalada, execute apenas [identity.sql](identity.sql) uma vez no SQL Editor antes de publicar a interface. A transação mantém a assinatura de arena_play para clientes anteriores. A nova função arena_identity usa o identificador da sessão autenticada e o bloqueio da sala para resolver duplicatas e impedir edições durante o jogo. O navegador guarda apenas o nome preferido e o identificador do ícone em stack-arena.profile.v1. O sufixo é local à sala.
+
+Use npm run test:sql somente no banco local descartável. Após a migração, npm run test:hosted usa o projeto configurado e verifica dois nomes iguais, a troca de ícone no lobby e as partidas em dois navegadores.

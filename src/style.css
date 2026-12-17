@@ -626,17 +626,6 @@ a:focus-visible {
   --accent: #ffad84;
   --height: 8px;
 }
-.avatar {
-  display: grid;
-  place-items: center;
-  margin: 0 auto 6px;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  border: 2px solid var(--accent);
-  background: #142c44;
-  color: var(--accent);
-}
 .step .identity {
   display: block;
 }
@@ -695,4 +684,80 @@ a:focus-visible {
 }
 .steps:has(.calculation) .step .delta {
   min-height: calc(140px + var(--height));
+}
+.tech-icon {
+  width: 32px;
+  height: 32px;
+  display: inline-block;
+  vertical-align: middle;
+  background: #081628;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  padding: 2px;
+  flex: none;
+}
+.identity .tech-icon {
+  margin-right: 6px;
+}
+.step .tech-icon {
+  display: block;
+  margin: 0 auto 6px;
+  width: 44px;
+  height: 44px;
+}
+.profile {
+  max-width: 100%;
+  margin: 12px 0;
+  text-align: left;
+}
+.profile .customize {
+  border-radius: 30px;
+  background: #0a2034;
+  padding: 6px 15px 6px 7px;
+  overflow-wrap: anywhere;
+  color: #d3f7ff;
+}
+.profile .customize span:last-child {
+  color: var(--cyan);
+}
+.profile form {
+  background: #0c1e34;
+  padding: 14px;
+  margin: 10px 0;
+  border: 1px solid #355a75;
+  border-radius: 16px;
+  max-width: 400px;
+}
+.profile form input {
+  width: 100%;
+  display: block;
+  margin: 6px 0;
+}
+.icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(46px, 1fr));
+  gap: 6px;
+  margin: 14px 0;
+}
+.icons button {
+  padding: 4px;
+  background: #071327;
+}
+.icons button[aria-pressed="true"] {
+  background: #144665;
+  border: 2px solid var(--cyan);
+}
+.editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 840px) {
+  .intro .profile {
+    text-align: center;
+  }
+  .profile form {
+    margin-inline: auto;
+    text-align: left;
+  }
 }

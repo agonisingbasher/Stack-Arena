@@ -1,3 +1,4 @@
+import { Badge } from "./Profile";
 import type { Locale } from "../shared/contracts";
 
 export type RoundResult = {
@@ -6,6 +7,7 @@ export type RoundResult = {
   arrival?: number;
 };
 type Player = RoundResult & {
+  avatar_id?: number;
   name: string;
   points: number;
   mine: boolean;
@@ -91,19 +93,11 @@ export function Standings({
           <li
             key={p.id}
             data-place={place}
+            data-seat={p.id}
             className={(step ? "step" : "row") + (p.mine ? " mine" : "")}
           >
             <span className="identity">
-              {step && (
-                <b className="avatar" aria-hidden="true">
-                  {p.name
-                    .split(" ·")[0]
-                    .split("-")
-                    .at(-1)
-                    ?.slice(0, p.name.startsWith("Dev-") ? 3 : 2)
-                    .toUpperCase()}
-                </b>
-              )}
+              <Badge id={p.avatar_id} />
               <em>
                 {final && place <= 3 && (
                   <b aria-hidden="true">{["🥇", "🥈", "🥉"][place - 1]}</b>

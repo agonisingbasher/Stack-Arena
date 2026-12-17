@@ -6,6 +6,8 @@ Quiz de tecnologia de Felipe Alexandre em React, TypeScript e Vite. Jogue cinco 
 
 ## Jogar
 
+O perfil é opcional. Escolha um dos 12 ícones e um nome de 2 a 16 caracteres ou deixe o nome vazio para usar Dev-{assento}. A preferência fica neste navegador. Na sala, nomes repetidos recebem um número e só podem ser editados antes da partida. Os demais participantes veem o nome e o ícone escolhidos.
+
 Há seis questões por tema em cada banco independente (solo e multiplayer). Escolha Banco de dados, Arquitetura, Front-end, Back-end ou Sintaxe de linguagens. Misto sorteia entre as 30 questões. A sala mantém o tema e o tempo definidos na criação.
 
 - **Solo** — escolha o tema e o tempo (padrão de 5 s) e selecione **Jogar agora**. Nova, Pixel e Byte são bots locais identificados no placar. Cada partida sorteia cinco perguntas do tema sem repetir. É possível pausar o avanço entre rodadas e jogar novamente depois do pódio. Depois de baixar a página, o solo dispensa conta e conexão com o Supabase.

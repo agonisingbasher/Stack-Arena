@@ -1,3 +1,4 @@
+import { identityTests } from "./check-identity.mjs";
 import { earlyTests } from "./check-early.mjs";
 import pg from "pg";
 import { readFileSync } from "node:fs";
@@ -142,6 +143,7 @@ try {
   const oldRoom = await oldHost.rpc("create");
   await owner.query(file("./position.sql"));
   await owner.query(file("./early.sql"));
+  await owner.query(file("./identity.sql"));
   assert.equal(
     (await oldHost.rpc("read", oldRoom.code)).positionScoring,
     false,
@@ -231,6 +233,7 @@ try {
     }
   }
   console.log("Shared position cases passed");
+  await identityTests({ player, anon });
   await earlyTests({ owner, player, wait });
   await assert.rejects(lead.rpc("create_60"), /invalid action/);
   for (const seconds of [10, 20, 30]) {

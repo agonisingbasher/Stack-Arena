@@ -1,3 +1,4 @@
+import { Badge, ProfileEditor, empty, type Profile } from "./Profile";
 import { rule } from "./i18n";
 import { Standings, type RoundResult } from "./Standings";
 import { ui as displayText, Icon } from "./ui";
@@ -41,6 +42,8 @@ type State = {
   host: boolean;
   players: (RoundResult & {
     seat: number;
+    name?: string;
+    avatar_id?: number;
     online: boolean;
     mine: boolean;
     points?: number;
@@ -111,16 +114,21 @@ const words = {
     "Question en anglais",
   ],
 };
-type Action = "create" | "join" | "start" | "answer" | "read" | "close";
+type Action =
+  "profile" | "create" | "join" | "start" | "answer" | "read" | "close";
 export default function Live({
   lang,
   exit,
   solo,
   homeAction,
+  profile = empty,
+  onSave,
 }: {
   lang: Locale;
   exit: () => void;
   solo?: () => void;
+  profile?: Profile;
+  onSave?: (value: Profile) => boolean;
   homeAction?: { current: (() => void) | null };
 }) {
   const t = words[lang];
@@ -149,7 +157,7 @@ export default function Live({
   const serial = useRef(0);
   const offset = useRef(0);
   const current = useRef<State | undefined>(undefined);
-  async function send(action: Action, pick?: number) {
+  async function send(action: Action, pick?: number, identity = profile) {
     if (!db) return;
     const active = !["read", "close"].includes(action);
     // User input can supersede a pending poll. Discard its late response.
@@ -168,19 +176,31 @@ export default function Live({
       }
       if (ticket !== serial.current) return;
       const previous = current.current;
-      const { data, error } = await db
-        .rpc("arena_play", {
-          action:
-            action === "create"
-              ? "create" +
-                (seconds === 5 ? "" : "_" + seconds) +
-                (topic === "mixed" ? "" : ":" + topic)
-              : action,
-          pin: previous?.code ?? pin,
-          rid: previous?.round ?? null,
-          pick: pick ?? null,
-        })
-        .abortSignal(AbortSignal.timeout(15000));
+      const operation =
+        action === "create"
+          ? "create" +
+            (seconds === 5 ? "" : "_" + seconds) +
+            (topic === "mixed" ? "" : ":" + topic)
+          : action;
+      const roomPin = previous?.code ?? pin;
+      const custom =
+        action === "profile" ||
+        ((action === "create" || action === "join") &&
+          (identity.name !== "" || identity.avatar_id !== 1));
+      const rpc = custom
+        ? db.rpc("arena_identity", {
+            action: operation,
+            pin: roomPin,
+            nickname: identity.name,
+            icon: identity.avatar_id,
+          })
+        : db.rpc("arena_play", {
+            action: operation,
+            pin: roomPin,
+            rid: previous?.round ?? null,
+            pick: pick ?? null,
+          });
+      const { data, error } = await rpc.abortSignal(AbortSignal.timeout(15000));
       if (ticket !== serial.current) return;
       if (
         error ||
@@ -208,8 +228,10 @@ export default function Live({
       tick(Date.parse(data.now));
       set(data);
       fail(false);
+      return true;
     } catch {
-      if (ticket === serial.current) fail(true);
+      if (ticket === serial.current && action !== "profile") fail(true);
+      return false;
     } finally {
       if (ticket === serial.current) gate.current = null;
       if (active) pending(false);
@@ -364,6 +386,14 @@ export default function Live({
           </button>
         </div>
       )}
+      {!s && db && onSave && (
+        <ProfileEditor
+          lang={lang}
+          profile={profile}
+          save={onSave}
+          disabled={busy}
+        />
+      )}
       {!s && db && (
         <div className="entry">
           <label>
@@ -411,6 +441,16 @@ export default function Live({
           <TopicPicker lang={lang} topic={s.topic ?? "mixed"} />
           {!s.round && (
             <>
+              {onSave && (
+                <ProfileEditor
+                  lang={lang}
+                  profile={profile}
+                  disabled={busy}
+                  save={async (v) =>
+                    (await send("profile", undefined, v)) ? onSave(v) : false
+                  }
+                />
+              )}
               {s.positionScoring && <p className="rule">{rule[lang]}</p>}
               {online < 2 && <p>{displayText[lang].waiting}</p>}
               <h2 data-code={code}>{code}</h2>
@@ -457,7 +497,8 @@ export default function Live({
               players={s.players.map((p) => ({
                 ...p,
                 id: p.seat,
-                name: "Dev-" + p.seat + (p.mine ? " · " + t[5] : ""),
+                name:
+                  (p.name ?? "Dev-" + p.seat) + (p.mine ? " · " + t[5] : ""),
                 points: p.points ?? 0,
               }))}
             />
@@ -466,8 +507,9 @@ export default function Live({
               <ol data-ranking="no">
                 {s.players.map((p) => (
                   <li className="row" key={p.seat}>
-                    <span>
-                      Dev-{p.seat}
+                    <span className="identity">
+                      <Badge id={p.avatar_id} />
+                      {p.name ?? "Dev-" + p.seat}
                       {p.mine ? " · " + t[5] : ""}
                       {p.seat === 1 ? " · " + ui[12] : ""}
                     </span>
