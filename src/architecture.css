@@ -1,0 +1,131 @@
+.architecture {
+  min-width: 0;
+  flex: auto;
+}
+.architecture-links,
+.architecture-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.architecture-links {
+  justify-content: flex-end;
+}
+.architecture .architecture-links button,
+.architecture .architecture-title button {
+  width: auto;
+  min-height: 44px;
+  padding: 8px 12px;
+  margin: 0;
+  font-size: 0.875rem;
+  border: 1px solid #32718a;
+  background: #0c273b;
+  color: var(--cyan);
+}
+.architecture button:hover:enabled {
+  background: #164560;
+}
+.architecture-panel:not([hidden]) {
+  margin: 16px auto 0;
+  max-width: 920px;
+  color: #f3f9ff;
+  font-size: 1rem;
+  line-height: 1.5;
+  padding: clamp(15px, 3vw, 28px);
+  overflow-wrap: anywhere;
+  scroll-margin-top: 10px;
+}
+.architecture-title {
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+.architecture-title h2 {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  line-height: 1.15;
+  font-size: clamp(1.15rem, 3vw, 1.6rem);
+}
+.architecture-title h2:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 4px;
+}
+.architecture-title button {
+  flex: none;
+}
+.architecture-flow {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto 1fr;
+  gap: 8px;
+  align-items: center;
+  margin: 20px 0 14px;
+  text-align: center;
+}
+.architecture-flow div {
+  display: grid;
+  align-content: center;
+  padding: 12px 6px;
+  border: 1px solid #345875;
+  background: #0a182b;
+  border-radius: 13px;
+  height: 100%;
+  font-size: 0.9rem;
+  color: #c6d9ec;
+}
+.architecture-flow div:nth-child(3) {
+  background: #0b3145;
+  border-color: #45b6cd;
+}
+.architecture-flow strong {
+  color: #f3f9ff;
+  font-size: 1rem;
+}
+.architecture-flow b {
+  color: var(--cyan);
+  font-size: 1.6rem;
+  line-height: 1;
+}
+.architecture-panel p,
+.architecture-panel dd {
+  margin: 0;
+  color: #c6d9ec;
+  font-size: 0.97rem;
+}
+.architecture-panel dl {
+  margin: 0;
+}
+.architecture-panel dl div {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.architecture-panel dt {
+  color: var(--cyan);
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+@media (max-width: 760px) {
+  .architecture-links {
+    justify-content: center;
+    gap: 6px;
+  }
+  .architecture-links a {
+    margin: 0;
+  }
+  .architecture {
+    flex-basis: 100%;
+  }
+  .architecture-flow {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+  .architecture-flow div {
+    padding: 7px 5px;
+  }
+  .architecture-flow b {
+    transform: rotate(90deg);
+    justify-self: center;
+    font-size: 1.35rem;
+  }
+}

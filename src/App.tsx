@@ -1,3 +1,4 @@
+import { Architecture } from "./Architecture";
 import { Sound, useRoundSound } from "./Sound";
 import {
   ProfileEditor,
@@ -310,7 +311,7 @@ export default function App() {
                 }{" "}
                 · GitHub
               </a>
-              {portfolio}
+              <Architecture lang={lang}>{portfolio}</Architecture>
             </div>
           </section>
         )}
@@ -391,7 +392,10 @@ export default function App() {
         )}
       </main>
       <footer>
-        Stack Arena <span>/</span> {u.title} {page === "home" && portfolio}
+        Stack Arena <span>/</span> {u.title}{" "}
+        {page === "home" && (
+          <Architecture lang={lang}>{portfolio}</Architecture>
+        )}
       </footer>
     </div>
   );
