@@ -220,6 +220,223 @@ const bank: Entry[] = [
     ["^", "%", "**", "//"],
     2,
   ],
+  // Stage 5
+  [
+    "db",
+    "Qual cláusula reúne linhas por cliente para calcular totais?",
+    "Which clause groups rows by customer for subtotals?",
+    ["INNER JOIN", "UNION ALL", "ORDER BY", "GROUP BY"],
+    3,
+  ],
+  [
+    "db",
+    "Qual teste SQL encontra valores ausentes?",
+    "Which SQL predicate matches missing values?",
+    ["= NULL", "LIKE NULL", "IS NULL", "<> NULL"],
+    2,
+  ],
+  [
+    "db",
+    "Qual comando adiciona linhas a uma tabela?",
+    "Which statement adds rows to a table?",
+    ["ALTER", "UPDATE", "INSERT", "CREATE"],
+    2,
+  ],
+  [
+    "db",
+    "No PostgreSQL, como limitar a consulta a dez linhas?",
+    "How do you cap a PostgreSQL query at ten rows?",
+    ["OFFSET 10", "SKIP 10", "COUNT(10)", "LIMIT 10"],
+    3,
+  ],
+  [
+    "db",
+    "Qual operador SQL mantém apenas linhas comuns a duas consultas?",
+    "Which SQL operator keeps only rows shared by both queries?",
+    ["UNION", "EXCEPT", "UNION ALL", "INTERSECT"],
+    3,
+  ],
+  [
+    "db",
+    "Qual comando do PostgreSQL mostra o plano de uma consulta?",
+    "Which PostgreSQL command displays a query plan?",
+    ["EXPLAIN", "DESCRIBE", "ANALYZE", "VACUUM"],
+    0,
+  ],
+  [
+    "arch",
+    "Qual padrão dá uma interface simples a um subsistema complexo?",
+    "Which pattern offers a simple interface to a complex subsystem?",
+    ["Decorator", "Iterator", "Facade", "Observer"],
+    2,
+  ],
+  [
+    "arch",
+    "Qual sigla descreve a separação entre comandos e consultas?",
+    "Which pattern separates commands from queries?",
+    ["MVC", "CQRS", "CRUD", "ACID"],
+    1,
+  ],
+  [
+    "arch",
+    "Qual padrão compensa etapas de uma transação distribuída em caso de falha?",
+    "Which pattern uses compensating actions when a distributed transaction fails?",
+    ["Builder", "Visitor", "Adapter", "Saga"],
+    3,
+  ],
+  [
+    "arch",
+    "Qual estrutura remove primeiro o último item inserido?",
+    "Which structure pops the most recently added item first?",
+    ["Grafo", "Árvore", "Fila FIFO", "Pilha"],
+    3,
+    ["Graph", "Tree", "FIFO queue", "Stack"],
+  ],
+  [
+    "arch",
+    "Qual padrão encapsula algoritmos intercambiáveis?",
+    "Which design pattern encapsulates interchangeable algorithms?",
+    ["Composite", "Strategy", "Mediator", "Singleton"],
+    1,
+  ],
+  [
+    "arch",
+    "Qual campo identifica uma requisição ao longo de vários serviços em um rastreamento distribuído?",
+    "Which identifier links all spans in a distributed trace?",
+    ["Thread ID", "Span ID", "Process ID", "Trace ID"],
+    3,
+  ],
+  [
+    "front",
+    "Qual propriedade CSS controla o tamanho da fonte?",
+    "Which CSS property sets the font size?",
+    ["font-weight", "font-style", "line-height", "font-size"],
+    3,
+  ],
+  [
+    "front",
+    "Qual elemento HTML fornece uma legenda para uma tabela?",
+    "Which HTML element gives a table its title?",
+    ["<caption>", "<legend>", "<summary>", "<header>"],
+    0,
+  ],
+  [
+    "front",
+    "Qual atributo HTML exige o preenchimento de um campo de texto?",
+    "Which HTML attribute makes a text field mandatory?",
+    ["disabled", "readonly", "required", "autofocus"],
+    2,
+  ],
+  [
+    "front",
+    "No React, qual prop identifica itens irmãos de uma lista durante a reconciliação?",
+    "Which React prop helps match sibling list items across renders?",
+    ["ref", "key", "value", "name"],
+    1,
+  ],
+  [
+    "front",
+    "Qual método do DOM cria um elemento sem inseri-lo na página?",
+    "Which DOM method creates a detached element?",
+    ["querySelector", "getElementById", "appendChild", "createElement"],
+    3,
+  ],
+  [
+    "front",
+    "Qual unidade CSS vale 1% da largura da janela de visualização grande?",
+    "Which CSS unit equals 1% of the large viewport width?",
+    ["lvh", "lvw", "vmin", "rem"],
+    1,
+  ],
+  [
+    "back",
+    "Qual status HTTP indica que o recurso não foi encontrado?",
+    "Which HTTP status means the resource was not found?",
+    ["404", "503", "409", "401"],
+    0,
+  ],
+  [
+    "back",
+    "Qual método HTTP solicita a remoção de um recurso?",
+    "Which HTTP method requests removal of a resource?",
+    ["DELETE", "PATCH", "OPTIONS", "CONNECT"],
+    0,
+  ],
+  [
+    "back",
+    "Qual cabeçalho envia credenciais Bearer a uma API?",
+    "Which request header carries a bearer token to an API?",
+    [
+      "Accept-Language",
+      "Authorization",
+      "WWW-Authenticate",
+      "Content-Encoding",
+    ],
+    1,
+  ],
+  [
+    "back",
+    "Qual status HTTP indica sucesso sem conteúdo na resposta?",
+    "Which status signals success with no response content?",
+    ["206", "204", "304", "302"],
+    1,
+  ],
+  [
+    "back",
+    "Qual cabeçalho HTTP sugere quanto esperar antes de tentar de novo?",
+    "Which HTTP header suggests how long to wait before retrying?",
+    ["Cache-Control", "Content-Range", "Retry-After", "Last-Modified"],
+    2,
+  ],
+  [
+    "back",
+    "Qual formato de token tem as partes header, payload e signature na forma compacta assinada?",
+    "Which signed token uses a header, payload and signature in compact form?",
+    ["JWT", "YAML", "UUID", "CSV"],
+    0,
+  ],
+  [
+    "syntax",
+    "Em Python, qual função retorna o tamanho de uma lista?",
+    "Which Python function returns the length of a list?",
+    ["count", "len", "length", "size"],
+    1,
+  ],
+  [
+    "syntax",
+    "Em C#, qual operador fornece um valor alternativo se o primeiro for nulo?",
+    "Which C# operator supplies a fallback when its left operand is null?",
+    ["&&", "!=", "?.", "??"],
+    3,
+  ],
+  [
+    "syntax",
+    "Em JavaScript, qual palavra declara uma variável de bloco reatribuível?",
+    "Which JavaScript keyword declares a reassignable block-scoped variable?",
+    ["let", "var", "const", "static"],
+    0,
+  ],
+  [
+    "syntax",
+    "Qual palavra inicia um laço condicional em Python e em C#?",
+    "Which keyword starts a pre-test conditional loop in both Python and C#?",
+    ["while", "repeat", "loop", "until"],
+    0,
+  ],
+  [
+    "syntax",
+    "Em Python e C#, qual operador calcula o resto de 7 por 3?",
+    "Which operator gives the remainder of 7 divided by 3 in both Python and C#?",
+    ["/", "//", "**", "%"],
+    3,
+  ],
+  [
+    "syntax",
+    "Qual expressão Python produz os inteiros de 0 a 4, sem incluir 5?",
+    "Which Python expression yields the integers 0 through 4?",
+    ["range(1,5)", "range(4)", "range(5)", "range(0,6)"],
+    2,
+  ],
 ];
 export const language = (l: Locale) => (l === "pt-BR" ? "pt-BR" : "en");
 export function questions(
@@ -234,12 +451,42 @@ export function questions(
     correct,
   }));
 }
+const historyKey = "stack-arena.solo.seen.v1";
+let memory: number[] = [];
+function historyIds(): number[] {
+  try {
+    const parsed: unknown = JSON.parse(
+      localStorage.getItem(historyKey) ?? "[]",
+    );
+    if (!Array.isArray(parsed)) return [];
+    return [
+      ...new Set(
+        parsed.filter((n) => Number.isInteger(n) && n >= 0 && n < bank.length),
+      ),
+    ].slice(-bank.length);
+  } catch (error) {
+    return error instanceof SyntaxError ? [] : memory;
+  }
+}
+export function markSeen(id: number) {
+  if (!Number.isInteger(id) || id < 0 || id >= bank.length) return;
+  memory = [...historyIds().filter((i) => i !== id), id];
+  try {
+    localStorage.setItem(historyKey, JSON.stringify(memory));
+  } catch {
+    /* Browsers may disable storage. */
+  }
+}
 export function draw(topic: Topic = "mixed") {
-  const ids = bank.flatMap(([t], i) =>
-    topic === "mixed" || t === topic ? [i] : [],
+  const seen = historyIds();
+  const fresh = bank.flatMap(([t], i) =>
+    (topic === "mixed" || topic === t) && !seen.includes(i) ? [i] : [],
   );
-  return Array.from(
-    { length: 5 },
-    () => ids.splice(Math.floor(Math.random() * ids.length), 1)[0],
-  );
+  const picked: number[] = [];
+  while (picked.length < 5 && fresh.length)
+    picked.push(fresh.splice(Math.floor(Math.random() * fresh.length), 1)[0]);
+  // Only reuse the least recently seen cards after exhausting the unseen pool.
+  return picked
+    .concat(seen.filter((i) => topic === "mixed" || bank[i][0] === topic))
+    .slice(0, 5);
 }

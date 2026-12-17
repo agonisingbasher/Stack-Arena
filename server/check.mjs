@@ -1,3 +1,4 @@
+import { checkBank } from "./check-bank.mjs";
 import { identityTests } from "./check-identity.mjs";
 import { earlyTests } from "./check-early.mjs";
 import pg from "pg";
@@ -144,6 +145,7 @@ try {
   await owner.query(file("./position.sql"));
   await owner.query(file("./early.sql"));
   await owner.query(file("./identity.sql"));
+  await checkBank(owner, file("./bank-lint.sql"));
   assert.equal(
     (await oldHost.rpc("read", oldRoom.code)).positionScoring,
     false,

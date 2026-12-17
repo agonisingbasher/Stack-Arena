@@ -55,3 +55,11 @@ O script de testes locais usa um banco descartável. Não execute o conjunto de 
 Com a Etapa 3 instalada, execute apenas [identity.sql](identity.sql) uma vez no SQL Editor antes de publicar a interface. A transação mantém a assinatura de arena_play para clientes anteriores. A nova função arena_identity usa o identificador da sessão autenticada e o bloqueio da sala para resolver duplicatas e impedir edições durante o jogo. O navegador guarda apenas o nome preferido e o identificador do ícone em stack-arena.profile.v1. O sufixo é local à sala.
 
 Use npm run test:sql somente no banco local descartável. Após a migração, npm run test:hosted usa o projeto configurado e verifica dois nomes iguais, a troca de ícone no lobby e as partidas em dois navegadores.
+
+## Etapa 5 · Perguntas
+
+Na instalação existente da Etapa 4, o coordenador aplica apenas o seed privado da Etapa 5. Não versionar o arquivo. A transação valida o conjunto e devolve cinco contagens de 12. Para uma auditoria posterior, bank-lint.sql é somente leitura e deve terminar sem exceções.
+
+O CI valida o solo nos dois idiomas e exercita o lint SQL com dados sintéticos. O seed privado executa o mesmo lint no banco real e confere os enunciados contra o solo antes de confirmar a transação. Ao alterar o solo, atualize a referência privada antes de verificar os bancos.
+
+O solo registra apenas os índices já exibidos em stack-arena.solo.seen.v1. Acrescente novos cartões ao final para preservar esses índices. A seleção prioriza inéditos e reutiliza os mais antigos quando necessário. No multiplayer, arena_play exclui as perguntas já usadas pelo código de sala. Hoje uma sala encerra no pódio. Uma nova sala tem um histórico independente.

@@ -12,7 +12,7 @@ const Live = lazy(() => import("./Live"));
 import { useState, useEffect, useRef } from "react";
 import { labels, locale } from "./i18n";
 import type { Locale } from "../shared/contracts";
-import { questions, draw, language } from "./solo/bank";
+import { questions, draw, language, markSeen } from "./solo/bank";
 import { TopicPicker } from "./Topic";
 import { type Topic } from "../shared/contracts";
 import { Timing } from "./Timing";
@@ -63,6 +63,9 @@ export default function App() {
   const t = labels[lang],
     info = guide[lang],
     q = useMemo(() => questions(lang), [lang])[ids[round]];
+  useEffect(() => {
+    if (page === "game") markSeen(ids[round]);
+  }, [page, ids, round]);
   const names = [
     alias + " · " + t[10],
     "Nova · BOT",
