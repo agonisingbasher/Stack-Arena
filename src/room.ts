@@ -28,6 +28,7 @@ export const copy = {
     "A sala precisa de duas pessoas online.",
     "Convite",
     "Expira em",
+    "Esta sessão já está na sala. Volte à aba original. Para outro jogador, use uma janela privada ou outro navegador.",
   ],
   en: [
     "Copy invite",
@@ -47,6 +48,7 @@ export const copy = {
     "Two people must be online.",
     "Invite",
     "Expires in",
+    "This session is already in the room. Return to the original tab. For another player, use a private window or another browser.",
   ],
   es: [
     "Copiar enlace",
@@ -66,6 +68,7 @@ export const copy = {
     "Se necesitan dos personas en línea.",
     "Invitación",
     "Caduca en",
+    "Esta sesión ya está en la sala. Vuelve a la pestaña original. Para otro jugador, usa una ventana privada u otro navegador.",
   ],
   fr: [
     "Copier le lien",
@@ -85,5 +88,6 @@ export const copy = {
     "Deux personnes doivent être en ligne.",
     "Invitation",
     "Expire dans",
+    "Cette session est déjà dans la salle. Revenez à l’onglet initial. Pour un autre joueur, utilisez une fenêtre privée ou un autre navigateur.",
   ],
 };

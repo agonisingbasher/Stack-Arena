@@ -136,6 +136,7 @@ try {
   await owner.query(file("./q4.sql"));
   await owner.query(file("./timing.sql"));
   await owner.query(file("./topics.sql"));
+  await owner.query(file("./results.sql"));
   assert.equal((await b.rpc("read", room.code)).seconds, 5);
   for (const [seconds, ms, points] of JSON.parse(
     file("../shared/timing.json"),
@@ -228,6 +229,8 @@ try {
     ]);
     assert.equal(x.closed, y.closed);
     assert.equal(x.correct, 2);
+    assert.equal(x.players[0].gain, x.players[0].points - total);
+    assert.equal(x.players.filter((p) => p.outcome === "timeout").length, 2);
     assert(
       x.players[0].mine &&
         x.players[0].points > total + 500 &&
@@ -308,6 +311,68 @@ try {
     assert.equal(ids.size, 5);
   }
   console.log("Five locked topics, five distinct rounds per topic passed");
+  await Promise.all(
+    Array.from({ length: 9 }, async (_, index) => {
+      const hits = 1 + Math.floor(index / 3),
+        closer = index % 3;
+      const group = await Promise.all([player(), player(), player()]);
+      const { code } = await group[0].rpc("create");
+      for (const u of group.slice(1)) await u.rpc("join", code);
+      await assert.rejects(
+        group[1].rpc("join", code),
+        /session already joined/,
+      );
+      const start = await group[0].rpc("start", code);
+      for (let i = 0; i < 3; i++) {
+        await wait(Date.parse(start.opens) + 400 + i * 800 - Date.now());
+        const x = await group[i].rpc(
+          "answer",
+          code,
+          start.round,
+          i < hits ? 2 : 0,
+        );
+        assert(
+          x.answered &&
+            x.correct === undefined &&
+            x.players.every(
+              (p) =>
+                p.points === undefined &&
+                p.gain === undefined &&
+                p.outcome === undefined &&
+                p.arrival === undefined,
+            ),
+        );
+        if (i === 1)
+          await group[i].rpc("answer", code, start.round, i < hits ? 0 : 2);
+      }
+      assert(!(await group[closer].rpc("close", code, start.round)).closed);
+      await wait(Date.parse(start.deadline) + 90 - Date.now());
+      const res = await group[closer].rpc("close", code, start.round);
+      const seats = [...res.players].sort((a, b) => a.seat - b.seat);
+      seats.forEach((p, i) => {
+        assert.equal(p.gain, p.points);
+        assert.equal(p.outcome, i < hits ? "hit" : "miss");
+        assert.equal(p.arrival, i < hits ? i + 1 : undefined);
+        if (i && i < hits) assert(p.points < seats[i - 1].points);
+      });
+      console.log(
+        "hits, closer, totals",
+        hits,
+        closer + 1,
+        seats.map((x) => x.points),
+      );
+      seats.forEach((p, i) =>
+        assert(i < hits ? p.points >= 500 : p.points === 0),
+      );
+      for (const u of group)
+        assert.deepEqual(
+          (await u.rpc("close", code, start.round)).players.map(
+            (x) => x.points,
+          ),
+          res.players.map((x) => x.points),
+        );
+    }),
+  );
 } finally {
   await Promise.all(clients.map((c) => c.end()));
   await root.query("drop database if exists " + db);

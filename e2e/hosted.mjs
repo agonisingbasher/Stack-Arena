@@ -42,9 +42,22 @@ async function open(i) {
         v.players &&
         !v.closed &&
         (v.correct !== undefined ||
-          v.players.some((x) => x.points !== undefined))
+          v.players.some((x) =>
+            ["points", "arrival", "outcome", "gain"].some((key) => key in x),
+          ))
       )
         failures.add("premature reveal");
+      if (
+        v.closed &&
+        v.players?.some(
+          (x) =>
+            !Number.isInteger(x.gain) ||
+            !["hit", "miss", "timeout"].includes(x.outcome) ||
+            (x.outcome === "hit") !==
+              (x.gain >= 500 && Number.isInteger(x.arrival)),
+        )
+      )
+        failures.add("invalid round result");
     } catch {
       if (!p.isClosed()) failures.add("unreadable RPC");
     }
@@ -89,7 +102,8 @@ async function match(a, b, leave, seconds, topic) {
   const before = await eventCount(b);
   await button(a, "Iniciar").click();
   const questions = new Set();
-  let scores = [0, 0];
+  let scores = [0, 0],
+    sharedHits = 0;
   for (let stage = 1; stage <= 5; stage++) {
     const pages = leave && stage > 1 ? [b] : [a, b];
     await Promise.all(
@@ -107,10 +121,10 @@ async function match(a, b, leave, seconds, topic) {
     if (leave && stage === 1) await a.context().browser().close();
     const active = leave ? [b] : pages;
     await Promise.all(
-      active.map((p, i) =>
+      active.map((p) =>
         p
           .locator(".grid button")
-          .nth((i + stage) % 4)
+          .nth(stage % 4)
           .click(),
       ),
     );
@@ -145,6 +159,8 @@ async function match(a, b, leave, seconds, topic) {
                 row.querySelector("span").textContent.match(/Dev-(\d+)/)[1],
               ),
               parseInt(row.querySelector("strong").textContent, 10),
+              parseInt(row.querySelector(".delta b").textContent, 10),
+              row.querySelector(".delta").textContent,
             ]),
           );
       }),
@@ -153,13 +169,21 @@ async function match(a, b, leave, seconds, topic) {
     const board = rankings[0];
     assert.equal(board.length, 2);
     assert(board[0][1] >= board[1][1]);
-    for (const [seat, total] of board) {
+    for (const [seat, total, gain] of board) {
       const delta = total - scores[seat - 1];
+      assert.equal(delta, gain);
       assert(delta === 0 || (delta >= 500 && delta <= 1000));
       scores[seat - 1] = total;
     }
+    if (!leave && board.every((x) => x[2] > 0)) sharedHits++;
     console.log("Stage", stage, "points by seat", scores);
   }
+  if (!leave)
+    console.log(
+      "Rounds with two correct answers:",
+      sharedHits,
+      sharedHits ? "verified" : "inconclusive; run manual check",
+    );
 }
 try {
   const [a, b] = await Promise.all([open(0), open(1)]);

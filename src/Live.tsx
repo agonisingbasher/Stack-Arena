@@ -1,3 +1,4 @@
+import { Standings, type RoundResult } from "./Standings";
 import { ui as displayText, Icon } from "./ui";
 import { invitation, inviteURL, copy } from "./room";
 import { useEffect, useState, useRef } from "react";
@@ -36,7 +37,12 @@ type State = {
   version: number;
   code: string;
   host: boolean;
-  players: { seat: number; online: boolean; mine: boolean; points?: number }[];
+  players: (RoundResult & {
+    seat: number;
+    online: boolean;
+    mine: boolean;
+    points?: number;
+  })[];
   round?: string;
   opens?: string;
   deadline?: string;
@@ -56,7 +62,7 @@ const words = {
     "Iniciar",
     "Aguardando",
     "Você",
-    "Resposta enviada",
+    "Resposta enviada. Pontos no fim da rodada.",
     "Resultado",
     "Sala indisponível. Verifique a configuração ou o código. O modo solo continua disponível.",
     "Sair",
@@ -69,7 +75,7 @@ const words = {
     "Start",
     "Waiting",
     "You",
-    "Answer sent",
+    "Answer sent. Points appear when the round ends.",
     "Result",
     "Room unavailable. Check setup or code. Solo is still available.",
     "Leave",
@@ -82,7 +88,7 @@ const words = {
     "Iniciar",
     "Esperando",
     "Tú",
-    "Respuesta enviada",
+    "Respuesta enviada. Puntos al terminar la ronda.",
     "Resultado",
     "Sala no disponible. Comprueba la configuración o el código. Puedes jugar solo.",
     "Salir",
@@ -95,7 +101,7 @@ const words = {
     "Démarrer",
     "En attente",
     "Toi",
-    "Réponse envoyée",
+    "Réponse envoyée. Points à la fin de la manche.",
     "Résultat",
     "Salle indisponible. Vérifie la configuration ou le code. Le mode solo reste disponible.",
     "Quitter",
@@ -181,6 +187,7 @@ export default function Live({
         (action === "create" && (data.seconds ?? 5) !== seconds)
       ) {
         const reason: Record<string, number> = {
+          "session already joined": 17,
           "room full": 4,
           "room expired": 5,
           "already started": 6,
@@ -418,26 +425,34 @@ export default function Live({
             </>
           )}
           {ranking && <h2 aria-live="polite">{final ? ui[11] : ui[9]}</h2>}
-          {(!s.round || ranking) && (
-            <ol data-ranking={ranking ? "yes" : "no"}>
-              {s.players.map((p, i) => (
-                <li
-                  className={"row " + (final && i < 3 ? "medal m" + i : "")}
-                  key={p.seat}
-                >
-                  <span>
-                    {ranking ? i + 1 + ". " : ""}Dev-{p.seat}
-                    {p.mine ? " · " + t[5] : ""}
-                    {!s.round && p.seat === 1 ? " · " + ui[12] : ""}
-                  </span>
-                  {ranking ? (
-                    <strong>{p.points} pts</strong>
-                  ) : (
+          {ranking ? (
+            <Standings
+              lang={lang}
+              stage={s.stage ?? 1}
+              title={final ? ui[11] : ui[9]}
+              final={final}
+              players={s.players.map((p) => ({
+                ...p,
+                id: p.seat,
+                name: "Dev-" + p.seat + (p.mine ? " · " + t[5] : ""),
+                points: p.points ?? 0,
+              }))}
+            />
+          ) : (
+            !s.round && (
+              <ol data-ranking="no">
+                {s.players.map((p) => (
+                  <li className="row" key={p.seat}>
+                    <span>
+                      Dev-{p.seat}
+                      {p.mine ? " · " + t[5] : ""}
+                      {p.seat === 1 ? " · " + ui[12] : ""}
+                    </span>
                     <span>{p.online ? "● " + ui[2] : "○ " + ui[3]}</span>
-                  )}
-                </li>
-              ))}
-            </ol>
+                  </li>
+                ))}
+              </ol>
+            )
           )}
           {!s.round &&
             (s.host ? (

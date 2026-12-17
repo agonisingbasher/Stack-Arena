@@ -238,3 +238,25 @@ it.each([5, 10, 20, 30])(
     view.unmount();
   },
 );
+
+it.each(["pt-BR", "en", "es", "fr"] as const)(
+  "rejects a duplicate session in %s",
+  async (lang) => {
+    const { default: Live } = await import("../src/Live");
+    const { copy } = await import("../src/room");
+    mock.rpc.mockResolvedValueOnce({
+      error: { message: "session already joined" },
+    });
+    const view = render(<Live lang={lang} exit={() => {}} />);
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "ABCDE12345" },
+    });
+    fireEvent.click(view.container.querySelector(".entry button")!);
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      copy[lang][17],
+    );
+    expect(view.container.querySelector("[data-code]")).toBeNull();
+    view.unmount();
+    expect(mock.rpc).toHaveBeenCalledTimes(1);
+  },
+);

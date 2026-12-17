@@ -1,3 +1,4 @@
+import { Standings, type RoundResult } from "./Standings";
 import { invitation } from "./room";
 import { guide } from "./guide";
 import { lazy, Suspense, useMemo } from "react";
@@ -38,9 +39,11 @@ export default function App() {
   const [seconds, setSeconds] = useState<Seconds>(5);
   const duration = seconds * 1000;
   const [remaining, tick] = useState(duration);
-  const [result, reveal] = useState<{ choice: number; points: number } | null>(
-    null,
-  );
+  const [result, reveal] = useState<{
+    choice: number;
+    points: number;
+    details: RoundResult[];
+  } | null>(null);
   const [points, update] = useState([0, 0, 0, 0]);
   const [alias, name] = useState("");
   const start = useRef(0),
@@ -90,21 +93,23 @@ export default function App() {
     if (elapsed >= duration) choice = -1;
     const earned = score(choice === q.correct, elapsed, false, seconds) ?? 0;
     if (earned) count((n) => n + 1);
-    const gains = [
-      earned,
-      ...[0.75, 0.55, 0.4].map(
-        (skill) =>
-          score(
-            Math.random() < skill,
-            Math.floor(duration * (0.2 + Math.random() * 0.8)),
-            false,
-            seconds,
-          ) ?? 0,
-      ),
-    ];
+    const bots = [0.75, 0.55, 0.4].map((skill) => {
+      const correct = Math.random() < skill;
+      const ms = Math.floor(duration * (0.2 + Math.random() * 0.8));
+      return { ms, gain: score(correct, ms, false, seconds) ?? 0 };
+    });
+    const attempts = [{ ms: elapsed, gain: earned }, ...bots];
+    const gains = attempts.map((a) => a.gain);
+    const details: RoundResult[] = attempts.map(({ gain, ms }, i) => ({
+      gain,
+      outcome: gain ? "hit" : i === 0 && choice < 0 ? "timeout" : "miss",
+      arrival: gain
+        ? 1 + attempts.filter((a) => a.gain > 0 && a.ms < ms).length
+        : undefined,
+    }));
     update((prev) => prev.map((v, i) => v + gains[i]));
     tick(Math.max(0, duration - elapsed));
-    reveal({ choice, points: earned });
+    reveal({ choice, points: earned, details });
   }
   useEffect(() => {
     if (page !== "game") return;
@@ -133,17 +138,19 @@ export default function App() {
     };
   }, [page, round, result, paused]);
   const standings = (
-    <ol aria-label={u.ranking}>
-      {points
-        .map((value, i) => ({ value, i }))
-        .sort((a, b) => b.value - a.value)
-        .map(({ value, i }, pos) => (
-          <li key={i} className={"row m" + pos + (i === 0 ? " mine" : "")}>
-            <em>0{pos + 1}</em>
-            <span>{names[i]}</span> <strong>{value} pts</strong>
-          </li>
-        ))}
-    </ol>
+    <Standings
+      lang={lang}
+      stage={round + 1}
+      final={page === "end"}
+      title={u.ranking}
+      players={points.map((value, i) => ({
+        id: i,
+        mine: i === 0,
+        name: names[i],
+        points: value,
+        ...result?.details[i],
+      }))}
+    />
   );
   const portfolio = (
     <a

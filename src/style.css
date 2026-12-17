@@ -559,3 +559,128 @@ a:focus-visible {
   border: 0;
   margin: 0;
 }
+.scores li.row,
+.steps li.row {
+  gap: 6px;
+  padding: 10px 12px;
+}
+.identity {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.identity em {
+  font-style: normal;
+  color: var(--cyan);
+  margin-right: 4px;
+}
+.delta {
+  width: 100%;
+  display: flex;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  color: #c4d3e6;
+  font-size: 0.84rem;
+}
+.delta b {
+  margin-left: auto;
+  color: #ffbcad;
+}
+.delta.outcome-hit b {
+  color: #75f3bc;
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 6px;
+}
+.steps li.row {
+  grid-column: 1/-1;
+  order: 4;
+  text-align: left;
+  margin: 0;
+}
+.step {
+  --accent: #ffd47b;
+  --height: 50px;
+  text-align: center;
+  order: 2;
+  min-width: 0;
+  font-size: 0.92rem;
+}
+.step:nth-child(2) {
+  order: 1;
+}
+.step:nth-child(3) {
+  order: 3;
+}
+.step:only-child {
+  grid-column: 2;
+}
+.step[data-place="2"] {
+  --accent: #c8dbf0;
+  --height: 28px;
+}
+.step[data-place="3"] {
+  --accent: #ffad84;
+  --height: 8px;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  margin: 0 auto 6px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  background: #142c44;
+  color: var(--accent);
+}
+.step .identity {
+  display: block;
+}
+.step em {
+  display: block;
+  color: var(--accent);
+}
+.step strong {
+  display: block;
+  padding: 8px 1px 6px;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.step .delta {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  border-top: 3px solid var(--accent);
+  border-radius: 7px;
+  background: linear-gradient(#203958, #101f35);
+  padding: var(--height) 2px 10px;
+  min-height: calc(104px + var(--height));
+  overflow-wrap: anywhere;
+}
+.step .delta b {
+  margin: 0;
+}
+@media (max-width: 480px) {
+  .step,
+  .step .delta {
+    font-size: 0.78rem;
+  }
+  .steps {
+    gap: 4px;
+  }
+  .scores li.row,
+  .steps li.row {
+    padding: 8px;
+  }
+  .delta {
+    font-size: 0.8rem;
+    gap: 3px 8px;
+  }
+}
+.steps:has(> li:nth-child(2):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}

@@ -10,7 +10,7 @@ for (const lang of ["pt-BR", "en", "es", "fr"] as const)
     );
     history.replaceState(null, "", link);
     expect(invitation()).toBe("ABCD123456");
-    expect(copy[lang]).toHaveLength(17);
+    expect(copy[lang]).toHaveLength(18);
     expect(copy[lang].every(Boolean)).toBe(true);
   });
 it("rejects malformed invitations", () => {

@@ -31,3 +31,11 @@ O teste cria duas sessões anônimas e duas salas no projeto real. Precisa da po
 Para o teste manual, execute npm run dev. Abra a URL do Vite em dois perfis distintos. Em A, crie a sala e copie o convite. Em B, abra o link e confirme a entrada. Outra opção é digitar o código. Para dispositivos diferentes, use um endereço acessível pelos dois. O link não concede acesso automático. Se o navegador não permitir copiar, selecione o convite no campo. O contador Realtime registra somente eventos recebidos. A leitura periódica também sincroniza quando um evento se perde.
 
 Para os temas, use a migração privada completa do responsável após timing.sql. Ela inclui a estrutura de topics.sql e a carga privada. Não execute os dois arquivos de temas no mesmo banco. O CI usa topics.sql apenas com dados fictícios.
+
+## Resultados por rodada
+
+Para o banco que já tem tempos e temas, execute apenas [results.sql](results.sql) uma vez no SQL Editor antes de atualizar o cliente. O script transacional substitui a função mantendo a assinatura e as permissões. Nenhuma tabela, pergunta ou pontuação existente é regravada. Os campos opcionais gain, outcome e arrival só aparecem em rodadas encerradas. A chamada join com o mesmo usuário na mesma sala é recusada. Para voltar à implementação anterior, use apenas o bloco de substituição da função e suas permissões em topics.sql, sem o DDL das colunas.
+
+1. Em um banco descartável, npm run test:sql valida nove combinações de acertos e responsável pelo fechamento.
+2. No ambiente hospedado, npm run test:hosted testa os deltas dos dois jogadores. Ambos marcam a mesma opção na primeira partida. Se nenhuma rodada tiver dois acertos, essa parte é inconclusiva.
+3. Para confirmar manualmente, use três perfis independentes, tema conhecido e 20 s. Marque a mesma resposta correta em instantes diferentes. Confira a chegada, o ganho individual e o acumulado em cada tela após o prazo. Duplique uma aba no lobby e tente entrar com a mesma sessão. A segunda entrada deve ser recusada e a original deve continuar ativa. Uma aba que recebeu outra identidade é um novo participante.
