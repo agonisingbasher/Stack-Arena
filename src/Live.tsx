@@ -1,3 +1,4 @@
+import { safeSnapshot } from "./livePayload";
 import { useRoundSound } from "./Sound";
 import { Badge, ProfileEditor, empty, type Profile } from "./Profile";
 import { rule } from "./i18n";
@@ -207,6 +208,7 @@ export default function Live({
         error ||
         !data ||
         data.version !== 4 ||
+        !safeSnapshot(data) ||
         !topics.includes(data.topic ?? "mixed") ||
         (action === "create" && (data.topic ?? "mixed") !== topic) ||
         !modes.includes(data.seconds ?? 5) ||

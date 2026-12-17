@@ -1,3 +1,4 @@
+import { accessTests } from "./check-access.mjs";
 import { checkBank } from "./check-bank.mjs";
 import { identityTests } from "./check-identity.mjs";
 import { earlyTests } from "./check-early.mjs";
@@ -145,6 +146,8 @@ try {
   await owner.query(file("./position.sql"));
   await owner.query(file("./early.sql"));
   await owner.query(file("./identity.sql"));
+  await owner.query(file("./hardening.sql"));
+  await owner.query(file("./hardening.sql")); // idempotence in the disposable DB
   await checkBank(owner, file("./bank-lint.sql"));
   assert.equal(
     (await oldHost.rpc("read", oldRoom.code)).positionScoring,
@@ -235,6 +238,7 @@ try {
     }
   }
   console.log("Shared position cases passed");
+  await accessTests({ owner, player, anon });
   await identityTests({ player, anon });
   await earlyTests({ owner, player, wait });
   await assert.rejects(lead.rpc("create_60"), /invalid action/);
@@ -283,7 +287,7 @@ try {
     );
     assert(response.answered);
     seen.add(response.en);
-    await guest.rpc("answer", k, id, 0);
+    await assert.rejects(guest.rpc("answer", k, id, 0), /answer unavailable/);
     await peer.rpc("answer", k, id, 1);
     await wait(Date.parse(state.deadline) - Date.now() + 60);
     const [x, y] = await Promise.all([
@@ -406,7 +410,10 @@ try {
             ),
         );
         if (i === 1)
-          await group[i].rpc("answer", code, start.round, i < hits ? 0 : 2);
+          await assert.rejects(
+            group[i].rpc("answer", code, start.round, i < hits ? 0 : 2),
+            /answer unavailable/,
+          );
       }
       assert(!(await group[closer].rpc("close", code, start.round)).closed);
       await wait(Date.parse(start.deadline) + 90 - Date.now());

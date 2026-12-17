@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "postbuild": "node scripts/check-public.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "test:sql": "node server/check.mjs",

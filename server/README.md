@@ -63,3 +63,13 @@ Na instalação existente da Etapa 4, o coordenador aplica apenas o seed privado
 O CI valida o solo nos dois idiomas e exercita o lint SQL com dados sintéticos. O seed privado executa o mesmo lint no banco real e confere os enunciados contra o solo antes de confirmar a transação. Ao alterar o solo, atualize a referência privada antes de verificar os bancos.
 
 O solo registra apenas os índices já exibidos em stack-arena.solo.seen.v1. Acrescente novos cartões ao final para preservar esses índices. A seleção prioriza inéditos e reutiliza os mais antigos quando necessário. No multiplayer, arena_play exclui as perguntas já usadas pelo código de sala. Hoje uma sala encerra no pódio. Uma nova sala tem um histórico independente.
+
+## Revisão de integridade após a Etapa 6
+
+No projeto com perfis já instalados, executar **somente** [hardening.sql](hardening.sql) no SQL Editor uma vez. É uma transação independente e idempotente para esta versão. Não executar a sequência de instalação, testes de banco ou seeds no projeto hospedado. O cliente continua compatível com a versão anterior enquanto a migração aguarda instalação.
+
+O solo calcula o resultado no dispositivo, tem gabarito local e não envia resultados para as salas. No multiplayer a identidade vem da sessão. O servidor valida participação, rodada, prazo e unicidade, registra a chegada e calcula a pontuação. O navegador rejeita campos inesperados antes da revelação como defesa adicional. A confidencialidade depende do servidor. A resposta revelada ao fim de uma rodada pode ser memorizada.
+
+A migração limita por usuário as operações aceitas em janelas de um minuto. As chamadas internas de perfil também consomem a cota geral. Os contadores são privados e há limpeza incremental na criação de salas. Tentativas que resultam em rollback não persistem nos contadores. Limites por IP, controles de cadastro anônimo e proteção de tráfego devem ser verificados no serviço de autenticação e na borda. Não ativar CAPTCHA sem integrar e testar também a emissão do token no cliente.
+
+A CI executa o contrato de acesso em PostgreSQL isolado com identidades e perguntas fictícias. O build inspeciona os arquivos versionados e artefatos públicos por padrões de credenciais. Essa verificação requer um checkout Git e não substitui revisão do projeto hospedado.
