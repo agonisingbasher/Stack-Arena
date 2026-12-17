@@ -761,3 +761,88 @@ a:focus-visible {
     text-align: left;
   }
 }
+
+html {
+  scroll-padding-top: 76px;
+}
+.sound {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 6px 0;
+  background: #080f1df7;
+  border-bottom: 1px solid var(--line);
+}
+.sound button {
+  padding: 4px 10px;
+  gap: 6px;
+  font-size: 0.83rem;
+  text-align: left;
+  line-height: 1.15;
+  color: var(--dim);
+}
+.sound button[aria-pressed="true"] {
+  color: var(--cyan);
+  border-color: #337993;
+  background: #0b263a;
+}
+.sound small {
+  display: block;
+  color: inherit;
+  font-size: 0.7rem;
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 500;
+}
+.sound label {
+  display: grid;
+  width: 136px;
+  min-width: 0;
+  position: relative;
+  align-items: end;
+  text-align: center;
+  font-size: 0.76rem;
+  color: var(--dim);
+}
+.sound label span {
+  position: absolute;
+  inset: 1px 0 auto;
+  pointer-events: none;
+}
+.sound input {
+  width: 100%;
+  height: 46px;
+  margin: 0;
+  padding: 16px 0 0;
+  accent-color: var(--cyan);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+}
+.sound input:focus-visible {
+  outline: 2px solid var(--cyan);
+}
+@media (max-width: 580px) {
+  .sound {
+    justify-content: center;
+    gap: 4px;
+  }
+  .sound button {
+    padding: 4px 6px;
+    gap: 4px;
+    font-size: 0.78rem;
+  }
+  .sound label {
+    flex: 1;
+    max-width: 140px;
+  }
+}
+@media (max-width: 350px) {
+  .sound button svg {
+    display: none;
+  }
+}

@@ -1,3 +1,4 @@
+import { Sound, useRoundSound } from "./Sound";
 import {
   ProfileEditor,
   loadProfile,
@@ -151,6 +152,11 @@ export default function App() {
       clearInterval(timer);
     };
   }, [page, round, result, paused]);
+  useRoundSound(
+    page === "game" ? String(round) : undefined,
+    result ? 0 : Math.ceil(remaining / 1000),
+    result?.details[0].outcome,
+  );
   const standings = (
     <Standings
       positionScoring
@@ -206,6 +212,7 @@ export default function App() {
           ))}
         </nav>
       </header>
+      <Sound lang={lang} />
       <main ref={main} tabIndex={-1}>
         {page === "live" && (
           <LiveBoundary

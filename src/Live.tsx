@@ -1,3 +1,4 @@
+import { useRoundSound } from "./Sound";
 import { Badge, ProfileEditor, empty, type Profile } from "./Profile";
 import { rule } from "./i18n";
 import { Standings, type RoundResult } from "./Standings";
@@ -352,6 +353,11 @@ export default function Live({
   const link = code ? inviteURL(code, lang) : "";
   const online = s?.players.filter((p) => p.online).length ?? 0;
   const ranking = !!s?.closed;
+  useRoundSound(
+    expired ? undefined : s?.round,
+    s?.options && !s.answered && !ranking ? left : 0,
+    ranking ? s?.players.find((p) => p.mine)?.outcome : undefined,
+  );
   const remaining = (iso: string) =>
     Math.max(0, Math.ceil((Date.parse(iso) - now) / 1000));
   return (
