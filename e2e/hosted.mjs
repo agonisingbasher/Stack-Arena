@@ -32,6 +32,8 @@ async function open(i) {
         return;
       }
       const v = await res.json();
+      if (v.players && !v.positionScoring)
+        failures.add("position migration missing");
       if (
         v.opens &&
         v.deadline &&
@@ -52,6 +54,9 @@ async function open(i) {
         v.players?.some(
           (x) =>
             !Number.isInteger(x.gain) ||
+            (x.outcome === "hit"
+              ? x.gain !== 1100 - 100 * x.arrival
+              : x.gain !== 0) ||
             !["hit", "miss", "timeout"].includes(x.outcome) ||
             (x.outcome === "hit") !==
               (x.gain >= 500 && Number.isInteger(x.arrival)),
@@ -88,6 +93,7 @@ async function match(a, b, leave, seconds, topic) {
       String(seconds),
     );
     assert.equal(await p.locator("select").count(), 0);
+    assert.equal(await p.locator(".rule").count(), 1);
     assert.equal(
       await p.locator("[data-topic]").getAttribute("data-topic"),
       topic,

@@ -14,6 +14,7 @@ import { questions, language } from "../src/solo/bank";
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 for (const l of ["pt-BR", "en", "es", "fr"] as const)
   it("solo " + l, () => {
@@ -37,7 +38,7 @@ for (const l of ["pt-BR", "en", "es", "fr"] as const)
         const buttons = container.querySelectorAll(".grid button");
         fireEvent.click(buttons[q.correct]);
         fireEvent.click(buttons[q.correct]);
-        expect(screen.getByRole("status").textContent).toContain("+900");
+        expect(screen.getByRole("status").textContent).toContain("+1000");
       }
       expect(container.querySelectorAll("ol li")).toHaveLength(4);
       expect(screen.getAllByText(/· BOT/)).toHaveLength(3);
@@ -52,7 +53,7 @@ for (const l of ["pt-BR", "en", "es", "fr"] as const)
     expect(container.querySelectorAll("li")).toHaveLength(4);
     expect(screen.getAllByText(/· BOT/)).toHaveLength(3);
     expect(container.querySelector("ol")?.textContent).toContain(
-      t[10] + " 3600 pts",
+      t[10] + " 4000 pts",
     );
     fireEvent.click(screen.getByText(t[14] + " ↻"));
     expect(screen.getByText("0 pts")).toBeTruthy();
@@ -76,11 +77,12 @@ for (const seconds of [5, 10, 20, 30])
       String(seconds * 1000),
     );
     act(() => vi.advanceTimersByTime(seconds * 500));
+    vi.spyOn(Math, "random").mockReturnValue(0.1); // All three bots answer correctly at 28% of the deadline.
     const q = questions("en").find(
       (x) => x.text === screen.getByRole("heading").textContent,
     )!;
     fireEvent.click(container.querySelectorAll(".grid button")[q.correct]);
-    expect(screen.getByRole("status").textContent).toContain("+750");
+    expect(screen.getByRole("status").textContent).toContain("+700");
     act(() => vi.advanceTimersByTime(3200));
     act(() => vi.advanceTimersByTime(seconds * 1000 - 50));
     expect(screen.getByRole("progressbar")).toBeTruthy();

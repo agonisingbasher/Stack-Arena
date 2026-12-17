@@ -1,3 +1,4 @@
+import { rule } from "./i18n";
 import { Standings, type RoundResult } from "./Standings";
 import { ui as displayText, Icon } from "./ui";
 import { invitation, inviteURL, copy } from "./room";
@@ -29,6 +30,7 @@ const delayNotice = {
   fr: "La connexion à la salle prend du temps. Tu peux patienter ou jouer en solo.",
 };
 type State = {
+  positionScoring?: boolean;
   seconds?: Seconds;
   topic?: Topic;
   stage?: number;
@@ -390,6 +392,7 @@ export default function Live({
           <TopicPicker lang={lang} topic={s.topic ?? "mixed"} />
           {!s.round && (
             <>
+              {s.positionScoring && <p className="rule">{rule[lang]}</p>}
               {online < 2 && <p>{displayText[lang].waiting}</p>}
               <h2 data-code={code}>{code}</h2>
               <div className="row">
@@ -427,6 +430,7 @@ export default function Live({
           {ranking && <h2 aria-live="polite">{final ? ui[11] : ui[9]}</h2>}
           {ranking ? (
             <Standings
+              positionScoring={s.positionScoring === true}
               lang={lang}
               stage={s.stage ?? 1}
               title={final ? ui[11] : ui[9]}

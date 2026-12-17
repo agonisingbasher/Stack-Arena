@@ -46,3 +46,31 @@ it.each([
     expect(r.querySelector(".delta b")?.textContent).toBe("+0 pts");
   });
 });
+
+it.each(["pt-BR", "en", "es", "fr"] as const)(
+  "shows only earned bonuses in %s",
+  (lang) => {
+    const players = Array.from({ length: 6 }, (_, i) => ({
+      id: i,
+      name: "Dev-" + (i + 1),
+      mine: !i,
+      points: 1000 - i * 100,
+      gain: 1000 - i * 100,
+      arrival: i + 1,
+      outcome: "hit" as const,
+    }));
+    const { container } = render(
+      <Standings
+        lang={lang}
+        players={players}
+        positionScoring
+        stage={1}
+        final={false}
+        title="Ranking"
+      />,
+    );
+    const rows = container.querySelectorAll(".delta");
+    expect(rows[1].textContent).toMatch(/\+500 .+ \+400 \(2.+\) =\s*\+900 pts/);
+    expect(rows[5].textContent).toMatch(/\+0 \(6.+\) =\s*\+500 pts/);
+  },
+);

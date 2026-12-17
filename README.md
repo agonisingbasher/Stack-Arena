@@ -10,7 +10,7 @@ Há seis questões por tema em cada banco independente (solo e multiplayer). Esc
 
 - **Solo** — escolha o tema e o tempo (padrão de 5 s) e selecione **Jogar agora**. Nova, Pixel e Byte são bots locais identificados no placar. Cada partida sorteia cinco perguntas do tema sem repetir. É possível pausar o avanço entre rodadas e jogar novamente depois do pódio. Depois de baixar a página, o solo dispensa conta e conexão com o Supabase.
 - **Multiplayer** — abra **Salas ao vivo**, escolha o tema e o tempo para todos antes de clicar em **Criar sala** e compartilhe o convite. Em outro navegador, abra o link e confirme **Entrar** ou digite o código de dez caracteres. O anfitrião inicia quando há pelo menos dois participantes online. O servidor recebe a primeira resposta válida de cada jogador e revela o resultado no encerramento. Após três segundos de classificação, o próximo ciclo começa. A quinta rodada termina no pódio.
-- **Pontos** — acerto vale 500 mais até 500 pela rapidez. Erro ou tempo esgotado vale zero. No multiplayer conta o instante de recebimento no servidor, portanto a latência influencia o resultado.
+- **Pontos** — acerto vale 500 mais um bônus de 500, 400, 300, 200, 100 ou 0 pela ordem entre quem acertou. Erro ou tempo esgotado vale zero. No multiplayer conta o instante de recebimento no servidor, portanto a latência influencia o resultado.
 - **Idiomas** — use o seletor ou o parâmetro `?lang=` com `pt-BR`, `en`, `es` ou `fr`. Os dois últimos exibem perguntas em inglês com aviso. O convite inclui o idioma e o código da sala.
 
 ## Rodar localmente
@@ -42,7 +42,7 @@ Para os testes de navegador, execute `npx playwright install chromium` ou indiqu
 
 - [App](src/App.tsx), [interface](src/ui.tsx), [textos](src/i18n.ts), [painel](src/guide.ts) e [estilos](src/style.css) controlam telas e idiomas.
 - [Solo](src/solo/) contém banco público e cálculo local. [Live](src/Live.tsx) carrega sob demanda e usa os [convites](src/room.ts).
-- [Contratos](shared/contracts.ts) e [casos de pontuação](shared/scoring.json) conectam os testes de TypeScript e SQL. Cada caso registra acerto, milissegundos, resposta anterior e pontos esperados. Resultado nulo indica tentativa repetida.
+- [Contratos](shared/contracts.ts) e [casos de pontuação](shared/position-cases.json) conectam os testes de TypeScript e SQL. Cada caso contém a duração em segundos, as respostas por assento (milissegundos e acerto, ou null para ausência) e os ganhos esperados.
 - [Servidor](server/), [testes](tests/) e [provas de navegador](e2e/) cobrem os dois modos.
 
 ## Decisões e limites

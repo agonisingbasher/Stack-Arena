@@ -12,7 +12,7 @@ import { labels } from "../src/i18n";
 import { guide } from "../src/guide";
 import { copy } from "../src/room";
 import { ui } from "../src/ui";
-import { score } from "../src/solo/score";
+import { awardRound } from "../src/solo/score";
 afterEach(cleanup);
 for (const l of ["pt-BR", "en", "es", "fr"] as const) {
   it(
@@ -54,13 +54,7 @@ for (const l of ["pt-BR", "en", "es", "fr"] as const) {
     },
   );
 }
-it("never rewards a slower answer more and rejects invalid clock values", () => {
-  let previous = 1000;
-  for (let ms = 0; ms < 5000; ms++) {
-    const n = score(true, ms)!;
-    expect(n <= previous && n >= 500).toBe(true);
-    previous = n;
-  }
+it("ignores invalid clocks and the deadline", () => {
   for (const ms of [NaN, Infinity, 0.5, -1, 5000])
-    expect(score(true, ms)).toBe(0);
+    expect(awardRound([{ correct: true, ms }], 5000)[0].gain).toBe(0);
 });

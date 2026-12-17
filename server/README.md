@@ -39,3 +39,7 @@ Para o banco que já tem tempos e temas, execute apenas [results.sql](results.sq
 1. Em um banco descartável, npm run test:sql valida nove combinações de acertos e responsável pelo fechamento.
 2. No ambiente hospedado, npm run test:hosted testa os deltas dos dois jogadores. Ambos marcam a mesma opção na primeira partida. Se nenhuma rodada tiver dois acertos, essa parte é inconclusiva.
 3. Para confirmar manualmente, use três perfis independentes, tema conhecido e 20 s. Marque a mesma resposta correta em instantes diferentes. Confira a chegada, o ganho individual e o acumulado em cada tela após o prazo. Duplique uma aba no lobby e tente entrar com a mesma sessão. A segunda entrada deve ser recusada e a original deve continuar ativa. Uma aba que recebeu outra identidade é um novo participante.
+
+## Etapa 2
+
+Sobre o banco com resultados instalados, execute somente [position.sql](position.sql) uma vez. A transação preserva a regra anterior em salas existentes e ativa a nova em salas criadas após o commit. Verifique em uma sala nova que positionScoring é true. Duas pessoas acertando em momentos diferentes devem receber 1000 e 900, mesmo se outra pessoa tiver errado antes. O cliente antigo continua recebendo gain e arrival. Publique o cliente atualizado após verificar o banco, para mostrar a nova regra e a conta no cartão.

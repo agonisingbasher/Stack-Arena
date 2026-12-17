@@ -11,7 +11,7 @@ import { TopicPicker } from "./Topic";
 import { type Topic } from "../shared/contracts";
 import { Timing } from "./Timing";
 import type { Seconds } from "../shared/contracts";
-import { score } from "./solo/score";
+import { awardRound } from "./solo/score";
 
 import { Icon, Stack, ui } from "./ui";
 import "@fontsource-variable/space-grotesk";
@@ -91,23 +91,21 @@ export default function App() {
     locked.current = true;
     const elapsed = Math.floor(performance.now() - start.current);
     if (elapsed >= duration) choice = -1;
-    const earned = score(choice === q.correct, elapsed, false, seconds) ?? 0;
-    if (earned) count((n) => n + 1);
-    const bots = [0.75, 0.55, 0.4].map((skill) => {
-      const correct = Math.random() < skill;
-      const ms = Math.floor(duration * (0.2 + Math.random() * 0.8));
-      return { ms, gain: score(correct, ms, false, seconds) ?? 0 };
-    });
-    const attempts = [{ ms: elapsed, gain: earned }, ...bots];
-    const gains = attempts.map((a) => a.gain);
-    const details: RoundResult[] = attempts.map(({ gain, ms }, i) => ({
-      gain,
-      outcome: gain ? "hit" : i === 0 && choice < 0 ? "timeout" : "miss",
-      arrival: gain
-        ? 1 + attempts.filter((a) => a.gain > 0 && a.ms < ms).length
-        : undefined,
+    const bots = [0.75, 0.55, 0.4].map((skill) => ({
+      correct: Math.random() < skill,
+      ms: Math.floor(duration * (0.2 + Math.random() * 0.8)),
     }));
-    update((prev) => prev.map((v, i) => v + gains[i]));
+    const awards = awardRound(
+      [{ correct: choice === q.correct, ms: elapsed }, ...bots],
+      duration,
+    );
+    const earned = awards[0].gain;
+    if (earned) count((n) => n + 1);
+    const details: RoundResult[] = awards.map((a, i) => ({
+      ...a,
+      outcome: a.gain ? "hit" : i === 0 && choice < 0 ? "timeout" : "miss",
+    }));
+    update((prev) => prev.map((v, i) => v + awards[i].gain));
     tick(Math.max(0, duration - elapsed));
     reveal({ choice, points: earned, details });
   }
@@ -139,6 +137,7 @@ export default function App() {
   }, [page, round, result, paused]);
   const standings = (
     <Standings
+      positionScoring
       lang={lang}
       stage={round + 1}
       final={page === "end"}

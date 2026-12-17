@@ -60,7 +60,7 @@ O convidado representa qualquer cliente ativo no laço. Cada navegador lê e res
 - A sessão anônima usa o papel autenticado. RLS permite ler metadados de salas vigentes das quais o usuário participa. Os clientes não escrevem diretamente nas tabelas. A função verifica identidade, vínculo, ação, estado e prazo.
 - `arena.players` registra assento, presença e total. `questions` e `answer_keys` ficam separados. `rounds` define abertura, prazo e fechamento. `answers` registra o recebimento no banco e aceita uma resposta por jogador e rodada.
 - O bloqueio da linha da sala serializa operações concorrentes. O identificador da rodada e a marca de fechamento evitam crédito duplicado. A resposta correta e os totais ficam ausentes da resposta da RPC durante a pergunta.
-- Em um acerto válido, o ganho é `500 + floor(500 × (T − ms) / T)`. T é o tempo em milissegundos. O servidor fixa 5, 10, 20 ou 30 segundos na criação e aceita respostas com 0 ≤ ms < T. Empates na sala usam o número do assento.
+- Para um acerto válido, o ganho é 500 mais um bônus de 500 a 0, caindo 100 por posição entre quem acertou. A ordem usa o instante de recebimento no servidor. Só em igualdade exata vence o menor assento. No solo, o índice do jogador desempata os tempos locais em milissegundos. O prazo continua em 5, 10, 20 ou 30 segundos. Acertos após o prazo, erros e ausência de resposta não pontuam. Empates no total ainda compartilham o lugar.
 - Presença online considera os últimos 15 segundos. Sem sinal do anfitrião por 30 segundos no lobby, a próxima consulta recusa a sala. A saída explícita dele no lobby antecipa o vencimento. Depois do início, a partida independe dele. A expiração bloqueia acesso e não apaga automaticamente os registros.
 
 ## Sorteio por tema

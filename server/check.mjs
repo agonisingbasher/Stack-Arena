@@ -137,6 +137,17 @@ try {
   await owner.query(file("./timing.sql"));
   await owner.query(file("./topics.sql"));
   await owner.query(file("./results.sql"));
+  const oldHost = await player();
+  const oldRoom = await oldHost.rpc("create");
+  await owner.query(file("./position.sql"));
+  assert.equal(
+    (await oldHost.rpc("read", oldRoom.code)).positionScoring,
+    false,
+  );
+  await assert.rejects(
+    oldHost.c.query("select * from arena.round_awards(null)"),
+    { code: "42501" },
+  );
   assert.equal((await b.rpc("read", room.code)).seconds, 5);
   for (const [seconds, ms, points] of JSON.parse(
     file("../shared/timing.json"),
@@ -174,6 +185,50 @@ try {
   await owner.query(
     "with q as (insert into arena.questions(pt,en,options) select 'PT'||i,'EN'||i,array['A','B','C','D'] from generate_series(1,4) i returning id) insert into arena.answer_keys select id,2 from q",
   );
+  for (const [seconds, attempts, expected] of JSON.parse(
+    file("../shared/position-cases.json"),
+  )) {
+    const users = await Promise.all(attempts.map(() => player()));
+    const host = users[0];
+    const { code } = await host.rpc(
+      seconds === 5 ? "create" : "create_" + seconds,
+    );
+    for (const member of users.slice(1)) await member.rpc("join", code);
+    const start = await host.rpc("start", code);
+    assert.equal(start.positionScoring, true);
+    // Synthetic arrivals use the real close path in this disposable test database only.
+    await owner.query(
+      "update arena.rounds set opens=now()-make_interval(secs=>$2+1),deadline=now()-interval '1 second' where id=$1",
+      [start.round, seconds],
+    );
+    for (const [index, a] of attempts.entries()) {
+      if (!a) continue;
+      await owner.query(
+        `insert into arena.answers(room,stage,uid,choice,received)
+ select r.room,r.stage,p.uid,$1,r.opens + $2 * interval '1 millisecond' from arena.rounds r join arena.players p on r.room=p.room where r.id=$3 and p.seat=$4`,
+        [a[1] ? 2 : 1, a[0], start.round, index + 1],
+      );
+    }
+    const result = await users.at(-1).rpc("close", code, start.round);
+    const seats = result.players.sort((a, b) => a.seat - b.seat);
+    assert.deepEqual(
+      seats.map((p) => p.points),
+      expected,
+    );
+    assert.deepEqual(
+      seats.map((p) => p.gain),
+      expected,
+    );
+    assert.deepEqual(
+      seats.map((p) => p.arrival),
+      expected.map((v) => (v ? (1100 - v) / 100 : undefined)),
+    );
+    for (const user of users) {
+      await user.c.end();
+      clients.splice(clients.indexOf(user.c), 1);
+    }
+  }
+  console.log("Shared position cases passed");
   await assert.rejects(lead.rpc("create_60"), /invalid action/);
   for (const seconds of [10, 20, 30]) {
     const creator = await player(),
@@ -351,6 +406,7 @@ try {
       const seats = [...res.players].sort((a, b) => a.seat - b.seat);
       seats.forEach((p, i) => {
         assert.equal(p.gain, p.points);
+        assert.equal(p.gain, i < hits ? 1000 - i * 100 : 0);
         assert.equal(p.outcome, i < hits ? "hit" : "miss");
         assert.equal(p.arrival, i < hits ? i + 1 : undefined);
         if (i && i < hits) assert(p.points < seats[i - 1].points);

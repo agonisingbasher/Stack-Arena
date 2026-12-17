@@ -1,4 +1,10 @@
 import type { Locale } from "../shared/contracts";
+export const rule = {
+  "pt-BR": "Acertou: 500. Chegou antes: até +500.",
+  en: "Correct answer: 500. Arrive earlier: up to +500.",
+  es: "Acierto: 500. Llega antes: hasta +500.",
+  fr: "Bonne réponse : 500. Bonus de rapidité : jusqu’à +500.",
+};
 export const labels = {
   "pt-BR": [
     "Quiz de tecnologia",
@@ -8,7 +14,7 @@ export const labels = {
     "Solo contra 3 bots",
     "Como funciona",
     "Salas ao vivo · Beta",
-    "Acerto vale 500 pontos, mais até 500 pela rapidez. O relógio continua se você sair da aba.",
+    rule["pt-BR"] + " O relógio continua se você sair da aba.",
     "Voltar",
     "Rodada",
     "Você",
@@ -27,7 +33,7 @@ export const labels = {
     "Solo against 3 bots",
     "How it works",
     "Live rooms · Beta",
-    "Earn 500 points per correct answer and up to 500 for speed. The clock keeps running if you switch tabs.",
+    rule["en"] + " The clock keeps running if you switch tabs.",
     "Back",
     "Round",
     "You",
@@ -46,7 +52,7 @@ export const labels = {
     "Solo contra 3 bots",
     "Cómo funciona",
     "Salas en vivo · Beta",
-    "Cada acierto vale 500 puntos y hasta 500 más por rapidez. El reloj sigue si cambias de pestaña.",
+    rule["es"] + " El reloj sigue si cambias de pestaña.",
     "Volver",
     "Ronda",
     "Tú",
@@ -65,7 +71,7 @@ export const labels = {
     "Solo contre 3 bots",
     "Fonctionnement",
     "Salles en direct · Beta",
-    "Chaque bonne réponse vaut 500 points, plus 500 au maximum pour la vitesse. Le chrono continue si tu changes d’onglet.",
+    rule["fr"] + " Le chrono continue si tu changes d’onglet.",
     "Retour",
     "Manche",
     "Toi",

@@ -45,13 +45,28 @@ const text = {
     total: "Total",
   },
 };
+function calculation(lang: Locale, place: number, gain: number) {
+  const bonus = gain - 500;
+  switch (lang) {
+    case "pt-BR":
+      return `+500 acerto +${bonus} (${place}º a acertar)`;
+    case "en":
+      return `+500 correct +${bonus} (${place}${["st", "nd", "rd"][place - 1] ?? "th"} correct)`;
+    case "es":
+      return `+500 acierto +${bonus} (${place}.º en acertar)`;
+    case "fr":
+      return `+500 bonne réponse +${bonus} (${place}${place === 1 ? "er" : "e"} à réussir)`;
+  }
+}
 export function Standings({
+  positionScoring = false,
   players,
   lang,
   final,
   title,
   stage,
 }: {
+  positionScoring?: boolean;
   players: Player[];
   lang: Locale;
   final: boolean;
@@ -105,10 +120,16 @@ export function Standings({
                 <span>
                   {t.round} {stage} · {t[p.outcome]}
                 </span>{" "}
-                {p.arrival != null && (
-                  <span>
-                    {t.arrival} #{p.arrival}
+                {positionScoring && p.arrival != null ? (
+                  <span className="calculation">
+                    {calculation(lang, p.arrival, p.gain)} =
                   </span>
+                ) : (
+                  p.arrival != null && (
+                    <span>
+                      {t.arrival} #{p.arrival}
+                    </span>
+                  )
                 )}
                 <b>+{p.gain} pts</b>
               </div>
