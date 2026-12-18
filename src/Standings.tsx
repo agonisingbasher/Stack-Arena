@@ -109,7 +109,7 @@ export function Standings({
             <strong aria-label={t.total + " " + p.points}>
               {p.points} pts
             </strong>
-            {p.outcome && p.gain !== undefined && (
+            {!final && p.outcome && p.gain !== undefined && (
               <div className={"delta outcome-" + p.outcome}>
                 <span>
                   {t.round} {stage} · {t[p.outcome]}

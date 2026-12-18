@@ -28,7 +28,7 @@ sequenceDiagram
         opt Anfitrião sai depois do início
             Note over B,P: Qualquer participante restante pode avançar
         end
-        loop Cinco rodadas
+        loop 5, 10, 15 ou 20 rodadas
             P-->>R: Revisão com nova rodada
             R-->>B: Atualização para participantes inscritos
             B->>P: read na abertura
@@ -69,7 +69,7 @@ O convidado representa qualquer cliente ativo no laço. Cada navegador lê e res
 
 ## Sorteio por tema
 
-O cliente envia tema e tempo apenas na criação. O servidor valida a combinação, grava ambos em rooms e recupera os valores ao bloquear a linha da sala. A função seleciona apenas perguntas com gabarito do tema escolhido, excluindo as já usadas na sala. Misto aceita todos os temas. Uma categoria com menos de cinco perguntas prontas impede o início da partida. Salas anteriores continuam em Misto. O banco solo fica no aplicativo e nunca fornece perguntas à sala.
+O cliente envia tema e tempo apenas na criação. O servidor valida a combinação, grava ambos em rooms e recupera os valores ao bloquear a linha da sala. A função seleciona apenas perguntas com gabarito do tema escolhido, excluindo as já usadas na sala. Misto aceita todos os temas. Uma categoria com menos de 5, 10, 15 ou 20 perguntas prontas impede o início da partida. Salas anteriores continuam em Misto. O banco solo fica no aplicativo e nunca fornece perguntas à sala.
 
 ## Fechamento antecipado
 

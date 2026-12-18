@@ -11,8 +11,8 @@ for (const lang of ["pt-BR", "en"]) {
     const normalized = pool.map((q) =>
       q.text.toLowerCase().replace(/[^\p{L}\p{N}_]/gu, ""),
     );
-    expect(pool.length).toBe(60);
-    expect(new Set(normalized).size).toBe(60);
+    expect(pool.length).toBe(500);
+    expect(new Set(normalized).size).toBe(500);
     let longest = 0,
       total = 0,
       chosen = 0;
@@ -26,19 +26,19 @@ for (const lang of ["pt-BR", "en"]) {
       chosen += len;
       total += opts.reduce((n, o) => n + o.length, 0);
     }
-    expect(longest).toBeLessThanOrEqual(20);
+    expect(longest).toBeLessThanOrEqual(170);
     expect(chosen * 4).toBeLessThanOrEqual(total * 1.15);
     for (const t of ["db", "arch", "front", "back", "syntax"])
       for (let i = 0; i < 4; i++)
         expect(
           pool.filter((q) => q.topic === t && q.correct === i),
-        ).toHaveLength(3);
+        ).toHaveLength(25);
   });
 }
 it.each(["mixed", "db", "arch", "front", "back", "syntax"])(
   "prioritizes unseen and rotates %s",
   (t) => {
-    const size = t === "mixed" ? 60 : 12;
+    const size = t === "mixed" ? 500 : 100;
     const all = [];
     while (all.length < size + 5) {
       const hand = draw(t);

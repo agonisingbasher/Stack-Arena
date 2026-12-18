@@ -4,9 +4,9 @@ export async function checkBank(db, lint) {
   await db.query(`
     create schema fixture;
     create table fixture.questions as
-    select i as id, (array['arch','db','back','front','syntax'])[1+(i/12)] as topic,
+    select i as id, (array['arch','db','back','front','syntax'])[1+(i/100)] as topic,
       'PT'||i as pt, 'EN'||i as en, array['A','B','C','D'] as options
-    from generate_series(0,59) i;
+    from generate_series(0,499) i;
     create table fixture.answer_keys as select id as question,id%4 as correct from fixture.questions;
   `);
   const check = () => db.query(lint.replaceAll("arena.", "fixture."));

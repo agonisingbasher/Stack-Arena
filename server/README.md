@@ -5,7 +5,7 @@ O projeto de demonstração já recebeu as migrações Q3 e Q4. Para habilitar t
 ## Novo projeto Supabase
 
 1. Ative login anônimo nas configurações de autenticação. Mantenha o esquema `arena` fora dos esquemas expostos pela Data API. Verifique se a publicação `supabase_realtime` existe.
-2. No SQL Editor do projeto vazio, execute [q3.sql](q3.sql) uma vez. Ele cria as tabelas, RLS, funções e inscrição de `public.rooms`. Depois execute [q4.sql](q4.sql) uma vez para instalar a RPC de cinco rodadas. Não execute os dois scripts em paralelo.
+2. No SQL Editor do projeto vazio, execute [q3.sql](q3.sql) uma vez. Ele cria as tabelas, RLS, funções e inscrição de `public.rooms`. Depois execute [q4.sql](q4.sql) uma vez para instalar a RPC de 5, 10, 15 ou 20 rodadas. Não execute os dois scripts em paralelo.
 3. O proprietário guarda os arquivos originais de perguntas e respostas em sua biblioteca privada, fora do Git. Solicite por canal privado uma carga **somente de dados** compatível com Q4 ou prepare perguntas próprias com autorização. A instalação histórica usou uma carga inicial Q3 e um pacote privado Q4 que já incluía a migração. Não combine esse pacote com a execução separada de q4.sql.
 4. Aplique a carga pelo SQL Editor. Confira apenas a quantidade de pares válidos de pergunta e resposta, no mínimo cinco, com enunciados em português e inglês, quatro alternativas e índice de 0 a 3. A demonstração instalada tinha dez pares. Não inclua gabaritos em logs, issues, capturas, front ou CI.
 5. Confirme RLS nas seis tabelas e a presença de `public.rooms` em Realtime. Configure `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` em `.env.local` na raiz. Use a URL do projeto e a chave publicável do mesmo projeto. Variáveis Vite são públicas na compilação. Nunca inclua credenciais administrativas ou senha de banco.
@@ -26,7 +26,7 @@ O teste cria e remove um banco temporário, cria os papéis anon e authenticated
 
 ## Prova hospedada
 
-O teste cria duas sessões anônimas e três salas no projeto real. Precisa da porta 4173 e de WebSockets. O primeiro navegador usa largura 1280 e o convidado usa 375. Verifica a inscrição e os eventos Realtime, convite, cinco perguntas distintas, placares iguais, pódio, ausência de revelação antecipada e outra partida em que o anfitrião fecha o navegador na primeira pergunta. Não registre tokens ou respostas.
+O teste cria duas sessões anônimas e três salas no projeto real. Precisa da porta 4173 e de WebSockets. O primeiro navegador usa largura 1280 e o convidado usa 375. Verifica a inscrição e os eventos Realtime, convite, 5, 10, 15 ou 20 perguntas distintas, placares iguais, pódio, ausência de revelação antecipada e outra partida em que o anfitrião fecha o navegador na primeira pergunta. Não registre tokens ou respostas.
 
 Para o teste manual, execute npm run dev. Abra a URL do Vite em dois perfis distintos. Em A, crie a sala e copie o convite. Em B, abra o link e confirme a entrada. Outra opção é digitar o código. Para dispositivos diferentes, use um endereço acessível pelos dois. O link não concede acesso automático. Se o navegador não permitir copiar, selecione o convite no campo. O contador Realtime registra somente eventos recebidos. A leitura periódica também sincroniza quando um evento se perde.
 
@@ -46,7 +46,7 @@ Sobre o banco com resultados instalados, execute somente [position.sql](position
 
 ## Etapa 3
 
-Em um banco com a Etapa 2 instalada, aplique somente [early.sql](early.sql) uma vez. Depois rode npm run test:hosted na branch, com Chromium instalado. O teste usa três partidas de cinco rodadas. A primeira exige fechamento antecipado. Na segunda o anfitrião sai explicitamente após a resposta do convidado. Na terceira o navegador do anfitrião é fechado sem enviar a saída e o prazo original deve ser respeitado.
+Em um banco com a Etapa 2 instalada, aplique somente [early.sql](early.sql) uma vez. Depois rode npm run test:hosted na branch, com Chromium instalado. O teste usa três partidas de 5, 10, 15 ou 20 rodadas. A primeira exige fechamento antecipado. Na segunda o anfitrião sai explicitamente após a resposta do convidado. Na terceira o navegador do anfitrião é fechado sem enviar a saída e o prazo original deve ser respeitado.
 
 O script de testes locais usa um banco descartável. Não execute o conjunto de migrações anteriores ou a carga de testes no projeto hospedado.
 
@@ -58,7 +58,7 @@ Use npm run test:sql somente no banco local descartável. Após a migração, np
 
 ## Etapa 5 · Perguntas
 
-Na instalação existente da Etapa 4, o coordenador aplica apenas o seed privado da Etapa 5. Não versionar o arquivo. A transação valida o conjunto e devolve cinco contagens de 12. Para uma auditoria posterior, bank-lint.sql é somente leitura e deve terminar sem exceções.
+Na instalação existente da Etapa 4, o coordenador aplica apenas o seed privado da Etapa 5. Não versionar o arquivo. A transação valida o conjunto e devolve cinco contagens de 100. Para uma auditoria posterior, bank-lint.sql é somente leitura e deve terminar sem exceções.
 
 O CI valida o solo nos dois idiomas e exercita o lint SQL com dados sintéticos. O seed privado executa o mesmo lint no banco real e confere os enunciados contra o solo antes de confirmar a transação. Ao alterar o solo, atualize a referência privada antes de verificar os bancos.
 

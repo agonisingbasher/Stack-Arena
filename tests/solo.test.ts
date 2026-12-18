@@ -36,7 +36,7 @@ it.each(["db", "arch", "front", "back", "syntax"] as const)(
   "twelve independent %s questions",
   (topic) => {
     const pool = questions("en");
-    expect(pool.filter((q) => q.topic === topic)).toHaveLength(12);
+    expect(pool.filter((q) => q.topic === topic)).toHaveLength(100);
     const picked = draw(topic);
     expect(new Set(picked).size).toBe(5);
     expect(picked.every((i) => pool[i].topic === topic)).toBe(true);

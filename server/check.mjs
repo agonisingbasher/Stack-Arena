@@ -148,6 +148,12 @@ try {
   await owner.query(file("./identity.sql"));
   await owner.query(file("./hardening.sql"));
   await owner.query(file("./hardening.sql")); // idempotence in the disposable DB
+await owner.query(file("./question-count.sql"));
+await owner.query(file("./question-count.sql")); // idempotence
+const countHost = await player();
+const countRoom = await countHost.rpc("create_10x10:db");
+assert.equal(countRoom.total, 10);
+await assert.rejects(countHost.rpc("createx7"));
   await checkBank(owner, file("./bank-lint.sql"));
   assert.equal(
     (await oldHost.rpc("read", oldRoom.code)).positionScoring,

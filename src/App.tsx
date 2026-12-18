@@ -18,6 +18,7 @@ import { questions, draw, language, markSeen } from "./solo/bank";
 import { TopicPicker } from "./Topic";
 import { type Topic } from "../shared/contracts";
 import { Timing } from "./Timing";
+import { CountPicker, type Count } from "./Count";
 import type { Seconds } from "../shared/contracts";
 import { awardRound } from "./solo/score";
 
@@ -43,7 +44,7 @@ export default function App() {
   );
   const [ids, setIds] = useState<number[]>([]);
   const [round, setRound] = useState(0);
-  const [topic, setTopic] = useState<Topic>("mixed");
+  const [topic, setTopic] = useState<Topic>("mixed"); const [qcount, setQcount] = useState<Count>(5);
   const [seconds, setSeconds] = useState<Seconds>(5);
   const duration = seconds * 1000;
   const [remaining, tick] = useState(duration);
@@ -97,7 +98,7 @@ export default function App() {
     pause(false);
     count(0);
 
-    setIds(draw(topic));
+    setIds(draw(topic, qcount));
     update([0, 0, 0, 0]);
     setRound(0);
     tick(duration);
@@ -132,7 +133,7 @@ export default function App() {
     if (result) {
       if (paused) return;
       const timer = setTimeout(() => {
-        if (round === 4) show("end");
+        if (round === ids.length - 1) show("end");
         else {
           tick(duration);
           setRound(round + 1);
@@ -257,7 +258,7 @@ export default function App() {
               </div>
               {t[16] && <p>{t[16]}</p>}
               <ProfileEditor profile={profile} lang={lang} save={save} />
-              <Timing lang={lang} seconds={seconds} change={setSeconds} />
+              <Timing lang={lang} seconds={seconds} change={setSeconds} /><CountPicker lang={lang} value={qcount} onChange={setQcount} />
               <TopicPicker lang={lang} topic={topic} change={setTopic} />
               <div className="actions">
                 <button className="primary" onClick={play}>
@@ -319,7 +320,7 @@ export default function App() {
           <section>
             <div className="row">
               <small>
-                {t[9]} {round + 1}/5
+                {t[9]} {round + 1}/{ids.length}
               </small>
               <strong>{points[0]} pts</strong>
               <button onClick={() => show("home")}>{t[15]}</button>

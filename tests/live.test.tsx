@@ -106,7 +106,7 @@ it("guest: join, answer, close without host, remove subscription", async () => {
   await act(async () => {
     await vi.advanceTimersByTimeAsync(5100);
   });
-  expect(screen.getByText(/✓ B/)).toBeTruthy();
+  expect(screen.queryByText(/✓ B/)).toBeNull();
   ui.unmount();
   expect(mock.removeChannel).toHaveBeenCalled();
 });

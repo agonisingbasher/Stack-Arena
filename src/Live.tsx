@@ -16,6 +16,7 @@ import {
 import { TopicPicker } from "./Topic";
 import { topics, type Topic } from "../shared/contracts";
 import { Timing } from "./Timing";
+import { CountPicker, type Count } from "./Count";
 const url =
   import.meta.env.VITE_SUPABASE_URL ??
   "https://zyifekjjkmunsbltsylq.supabase.co";
@@ -35,6 +36,7 @@ const delayNotice = {
 type State = {
   positionScoring?: boolean;
   seconds?: Seconds;
+  total?: number;
   topic?: Topic;
   stage?: number;
   next?: string;
@@ -136,7 +138,7 @@ export default function Live({
   const t = words[lang];
   const ui = copy[lang];
   const [topic, setTopic] = useState<Topic>("mixed");
-  const [seconds, setSeconds] = useState<Seconds>(5);
+  const [seconds, setSeconds] = useState<Seconds>(5); const [qcount, setQcount] = useState<Count>(5);
   const [pin, setPin] = useState(invitation);
   const [copied, mark] = useState(false);
   const [problem, warn] = useState<number | null>(null);
@@ -181,7 +183,7 @@ export default function Live({
       const operation =
         action === "create"
           ? "create" +
-            (seconds === 5 ? "" : "_" + seconds) +
+            (seconds === 5 ? "" : "_" + seconds) + (qcount === 5 ? "" : "x" + qcount) +
             (topic === "mixed" ? "" : ":" + topic)
           : action;
       const roomPin = previous?.code ?? pin;
@@ -212,7 +214,7 @@ export default function Live({
         !topics.includes(data.topic ?? "mixed") ||
         (action === "create" && (data.topic ?? "mixed") !== topic) ||
         !modes.includes(data.seconds ?? 5) ||
-        (action === "create" && (data.seconds ?? 5) !== seconds)
+        (action === "create" && ((data.seconds ?? 5) !== seconds || (data.total ?? 5) !== qcount))
       ) {
         const reason: Record<string, number> = {
           "session already joined": 17,
@@ -241,7 +243,7 @@ export default function Live({
     }
   }
   const code = s?.code;
-  const final = !!s?.closed && s.stage === 5;
+  const final = !!s?.closed && s.stage === (s.total ?? 5);
   // Never infer a departure from visibility, unload or loss of Realtime.
   function depart(next: () => void) {
     const room = current.current;
@@ -459,7 +461,7 @@ export default function Live({
                   }
                 />
               )}
-              {s.positionScoring && <p className="rule">{rule[lang]}</p>}
+              {s.positionScoring && <p className="rule rule-note">{rule[lang]}</p>}
               {online < 2 && <p>{displayText[lang].waiting}</p>}
               <h2 data-code={code}>{code}</h2>
               <div className="row">
@@ -540,7 +542,7 @@ export default function Live({
               <p>{t[4]}…</p>
             ))}
           {s.round && !s.options && <p>{t[4]}…</p>}
-          {s.options && (
+          {s.options && !(ranking && (s.stage ?? 0) >= (s.total ?? 5)) && (
             <>
               {s.next && (
                 <strong>

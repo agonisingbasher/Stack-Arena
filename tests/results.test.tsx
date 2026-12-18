@@ -42,8 +42,8 @@ it.each([
   expect(rows.map((r) => Number(r.dataset.place))).toEqual(places);
   rows.forEach((r, i) => {
     expect(Boolean(r.querySelector("em b"))).toBe(places[i] <= 3);
-    expect(r.textContent).toContain("Sem resposta");
-    expect(r.querySelector(".delta b")?.textContent).toBe("+0 pts");
+    expect(r.textContent).not.not.toContain("Sem resposta");
+    expect(r.querySelector(".delta b")).toBeNull();
   });
 });
 
