@@ -431,6 +431,7 @@ export default function Live({
             change={setSeconds}
             disabled={busy}
           />
+          <CountPicker lang={lang} value={qcount} onChange={setQcount} />
           <TopicPicker
             lang={lang}
             topic={topic}
