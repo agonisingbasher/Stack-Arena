@@ -2,7 +2,7 @@ import type { Locale } from "../shared/contracts";
 export const ui = {
   "pt-BR": {
     speed: "s por pergunta",
-    count: "5 rodadas",
+    count: "5–20 perguntas",
     detail:
       "Acerte rápido e dispute o primeiro lugar no quiz de tecnologia.",
     loading: "Conectando…",
@@ -24,7 +24,7 @@ export const ui = {
   },
   en: {
     speed: "s per question",
-    count: "5 rounds",
+    count: "5–20 questions",
     detail:
       "Answer fast and compete for first place in a technology quiz.",
     loading: "Connecting…",
@@ -45,7 +45,7 @@ export const ui = {
   },
   es: {
     speed: "s por pregunta",
-    count: "5 rondas",
+    count: "5–20 preguntas",
     detail:
       "Responde rápido y compite por el primer puesto en el quiz de tecnología.",
     loading: "Conectando…",
@@ -66,7 +66,7 @@ export const ui = {
   },
   fr: {
     speed: "s par question",
-    count: "5 manches",
+    count: "5–20 questions",
     detail:
       "Réponds vite et vise la première place au quiz de technologie.",
     loading: "Connexion…",
