@@ -4,6 +4,7 @@ const base = new Set([
   "positionScoring",
   "topic",
   "seconds",
+  "total",
   "code",
   "host",
   "players",
